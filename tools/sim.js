@@ -35,7 +35,7 @@ function fight(type,foes){
   T.startBattle({type,id:'sim',foes,ctx:'dg'});let n=0;
   while(T.BT()&&!T.BT().over&&n++<300){const B=T.BT(),P=B.party[0];if(B.mode!=='cmd')break;
     const fsL=B.foes.map((x,i)=>[x,i]).filter(o=>o[0].hp>0).sort((a,b)=>a[0].hp-b[0].hp);
-    T.cmd(P.mp>=3&&T.G().lv>=1?'str':'atk',fsL[0][1]);}
+    T.cmd('atk',fsL[0][1]);}
   const B=T.BT(),res=B?B.over:'?',rounds=B?B.round:0,downs=B?B.party.filter(p=>p.hp<=0).length:0,hpLeft=B?Math.round(100*B.party.reduce((a,p)=>a+p.hp,0)/B.party.reduce((a,p)=>a+p.max,0)):0;
   flush();const mb=sb.document.getElementById('modal');return{res,rounds,downs,hpLeft};
 }

@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 var D={};
-D.VER='0.2.0';
+D.VER='0.3.1';
 
 // ===== 地點 =====
 // 鍵名以 p 開頭的是珀蘭城，其餘是灰榆鎮。
@@ -34,7 +34,7 @@ D.SMITH='smith';                // 可以強化裝備的地點
 // ===== 迷宮 =====
 D.DUNGEON={
  hui:{n:'灰榆迷宮',gate:'hgate',fee:0,intro:'鎮外森林的土丘上，有一面純黑的牆。穿過去就是迷宮。'},
- po:{n:'珀蘭大迷宮',gate:'pgate',fee:20,intro:'城中心的石造入口，公會的人在門口收入場費。'}
+ po:{n:'珀蘭大迷宮',gate:'pgate',fee:20,lvOff:6,intro:'城中心的石造入口，公會的人在門口收入場費。'}
 };
 
 // ===== 道具 =====
@@ -43,32 +43,35 @@ D.ITEM={
  fire:{n:'火焰瓶',c:35,note:'對全體敵人造成 22 傷害'},
  revive:{n:'甦醒藥',c:60,note:'救起倒地的人（生命 40%）'},
  antidote:{n:'解毒藥',c:20,note:'解除一人的中毒與麻痺'},
+ scroll:{n:'火之卷軸',c:40,note:'對一個敵人放出火球（18＋傷害）'},
+ venom:{n:'毒藥瓶',c:30,note:'丟向一個敵人，使牠中毒'},
  stone:{n:'歸途石',c:30,note:'在迷宮任何位置使用，立刻回到地面'}
 };
 
 // ===== 魔物（一級基準值）=====
 // 實際數值 = 基準 ×（1 + 0.3 ×（樓層 − 1））。
+// 強度主要由樓層決定，種類之間的基礎數值刻意收斂在相近範圍（生命 14～30、傷害 5～9），差異靠特性表現。
 // arm：物理減傷；weak：弱點屬性；agi：敏捷（決定行動順序，沒寫是 7）。
 // 特性：hit＝攻擊命中時附加異常；pack＝必定滿編出現；cast＝詠唱一回合後放魔法，可打後衛；
 //       drain＝吸血比例；aoe＝每隔幾回合全體攻擊；charge＝蓄力一回合後重擊；sluggish＝兩回合才動一次。
 D.SCALE=0.42;     // 每深一層，魔物數值增加的比例
-D.EN_HP=2.4;       // 全部魔物的生命倍率（依六人隊調整）
-D.EN_DMG=1.75;      // 全部魔物的傷害倍率
+D.EN_HP=3.2;       // 全部魔物的生命倍率（依六人隊與獎勵點數調整）
+D.EN_DMG=2.8;      // 全部魔物的傷害倍率
 D.EN={
- '苔菇':    {hp:14,d:4, xp:3,pts:5, shape:'blob', col:'#6a9a4a',img:'mush',    weak:['火'],agi:5, hit:{k:'sleep',p:.2}},
- '絨角兔':  {hp:12,d:5, xp:3,pts:5, shape:'quad', col:'#c8b89a',img:'rabbit',  weak:['風'],agi:16},
- '鏽牙鼬':  {hp:16,d:6, xp:4,pts:6, shape:'quad', col:'#8a5a3a',img:'weasel',  weak:['火'],agi:11,pack:1},
- '纏根木':  {hp:22,d:5, xp:5,pts:7, shape:'blob', col:'#6a5230',img:'root',    weak:['火'],agi:4, hit:{k:'bind',p:.25}},
+ '苔菇':    {hp:18,d:5, xp:3,pts:5, shape:'blob', col:'#6a9a4a',img:'mush',    weak:['火'],agi:5, hit:{k:'sleep',p:.2}},
+ '絨角兔':  {hp:16,d:6, xp:3,pts:5, shape:'quad', col:'#c8b89a',img:'rabbit',  weak:['風'],agi:16},
+ '鏽牙鼬':  {hp:15,d:5.5, xp:4,pts:6, shape:'quad', col:'#8a5a3a',img:'weasel',  weak:['火'],agi:11,pack:1},
+ '纏根木':  {hp:24,d:5, xp:5,pts:7, shape:'blob', col:'#6a5230',img:'root',    weak:['火'],agi:4, hit:{k:'bind',p:.25}},
  '泥殼蟹':  {hp:20,d:6, xp:5,pts:7, shape:'bug',  col:'#7a6a52',img:'crab',    weak:['風','水'],arm:2,agi:5},
- '灰羽梟':  {hp:15,d:8, xp:5,pts:8, shape:'ghost',col:'#9a9aa8',img:'owl',     weak:['土'],agi:12,cast:{elem:'風',mult:1.3,n:'風刃'}},
- '水道蛭':  {hp:18,d:5, xp:4,pts:6, shape:'blob', col:'#7a3a4a',img:'leech',   weak:['火'],agi:6, drain:.5},
- '珊瑚傀':  {hp:24,d:6, xp:6,pts:8, shape:'human',col:'#d88a8a',img:'coral',   weak:['風'],agi:6, hit:{k:'stone',p:.12}},
- '燐火蛾':  {hp:13,d:7, xp:5,pts:8, shape:'bug',  col:'#e08a3a',img:'moth',    weak:['水'],agi:12,aoe:{every:3,mult:.6,elem:'火',n:'鱗粉火雨'}},
- '鏡鱗魚人':{hp:20,d:7, xp:6,pts:9, shape:'human',col:'#4aa8a8',img:'merman',  weak:['土'],agi:8, cast:{elem:'水',mult:1.3,n:'水槍'}},
- '毒棘蠍':  {hp:18,d:7, xp:6,pts:9, shape:'bug',  col:'#8a4aa8',img:'scorpion',weak:['水'],agi:9, hit:{k:'poison',p:.35}},
- '絲繭蟲':  {hp:14,d:5, xp:4,pts:6, shape:'bug',  col:'#e0e0d0',img:'cocoon',  weak:['火'],agi:7, hit:{k:'slow',p:.4}},
- '鐵角牛':  {hp:30,d:9, xp:8,pts:11,shape:'quad', col:'#4a4a52',img:'bull',    weak:['水'],agi:7, charge:{every:3,mult:2.2}},
- '獨眼岩偶':{hp:34,d:10,xp:9,pts:12,shape:'giant',col:'#8a8a82',img:'golem',   weak:['風'],agi:3, sluggish:1},
+ '灰羽梟':  {hp:16,d:6.5, xp:5,pts:8, shape:'ghost',col:'#9a9aa8',img:'owl',     weak:['土'],agi:12,cast:{elem:'風',mult:1.3,n:'風刃'}},
+ '水道蛭':  {hp:20,d:5.5, xp:4,pts:6, shape:'blob', col:'#7a3a4a',img:'leech',   weak:['火'],agi:6, drain:.5},
+ '珊瑚傀':  {hp:22,d:6, xp:6,pts:8, shape:'human',col:'#d88a8a',img:'coral',   weak:['風'],agi:6, hit:{k:'stone',p:.12}},
+ '燐火蛾':  {hp:14,d:6, xp:5,pts:8, shape:'bug',  col:'#e08a3a',img:'moth',    weak:['水'],agi:12,aoe:{every:3,mult:.6,elem:'火',n:'鱗粉火雨'}},
+ '鏡鱗魚人':{hp:19,d:6.5, xp:6,pts:9, shape:'human',col:'#4aa8a8',img:'merman',  weak:['土'],agi:8, cast:{elem:'水',mult:1.3,n:'水槍'}},
+ '毒棘蠍':  {hp:19,d:6.5, xp:6,pts:9, shape:'bug',  col:'#8a4aa8',img:'scorpion',weak:['水'],agi:9, hit:{k:'poison',p:.35}},
+ '絲繭蟲':  {hp:17,d:5.5, xp:4,pts:6, shape:'bug',  col:'#e0e0d0',img:'cocoon',  weak:['火'],agi:7, hit:{k:'slow',p:.4}},
+ '鐵角牛':  {hp:24,d:7, xp:8,pts:11,shape:'quad', col:'#4a4a52',img:'bull',    weak:['水'],agi:7, charge:{every:3,mult:2.0}},
+ '獨眼岩偶':{hp:26,d:8,xp:9,pts:12,shape:'giant',col:'#8a8a82',img:'golem',   weak:['風'],agi:3, sluggish:1},
  // 地面戰鬥用
  '地痞':    {hp:18,d:6, xp:4,pts:6, shape:'human',col:'#7a6a4a',img:'thug'},
  '小偷':    {hp:14,d:5, xp:3,pts:5, shape:'human',col:'#4a4a5a',img:'thug'}
@@ -77,7 +80,9 @@ D.EN={
 // ===== 首領 =====
 // 一般首領：該層魔物的大型個體，圖片共用。生命 ×6、傷害 ×1.5。
 // 專屬首領（uniq）：另有圖片。生命 ×8、傷害 ×1.7。
-D.BOSS_MULT={normal:{hp:9,d:1.5,xp:8,pts:10},uniq:{hp:10,d:1.7,xp:14,pts:20}};
+// 前幾層的首領生命打折，避免一兩個人的隊伍卡關（魔物等級 3 起恢復原值）
+D.BOSS_RAMP=function(lv){return Math.min(1,.55+.15*lv)};
+D.BOSS_MULT={normal:{hp:10,d:1.5,xp:8,pts:10},uniq:{hp:11,d:1.5,xp:14,pts:20}};
 D.BOSS={
  '大苔菇':  {base:'苔菇'},
  '大絨角兔':{base:'絨角兔'},
@@ -106,7 +111,8 @@ D.FX={
  slow:  {n:'遲緩',icon:'🕸',dur:3},
  stone: {n:'石化',icon:'🗿',dur:0},
  expose:{n:'破綻',icon:'🎯',dur:3,bonus:.25},
- taunt: {n:'挑釁',icon:'📣',dur:3}
+ taunt: {n:'挑釁',icon:'📣',dur:3},
+ cover: {n:'掩護',icon:'🛡',dur:2}
 };
 D.BOSS_IMMUNE=['stone','sleep','bind'];   // 專屬首領免疫
 D.BACK_MELEE=0.6;                        // 後衛用近戰攻擊的傷害倍率
@@ -114,30 +120,30 @@ D.WEAK=1.5;                              // 打到弱點的倍率
 
 // ===== 主角 =====
 // 能力 = base + grow ×（等級 − 1）。wpn 武器值、arm 護甲值。
-D.HERO={job:'探索者',row:'f',wpn:8,arm:2,
+D.HERO={row:'f',wpn:8,arm:2,
  base:{hp:100,mp:20,str:4,vit:3,int:3,mnd:3,agi:8},
  grow:{hp:14,mp:3,str:2,vit:1,int:1,mnd:1,agi:.3}};
-// 主角技能（M3-3 會改成由職業取得）
-D.HERO_SKILLS=[['str',1],['combo',3],['pierce',5],['cheer',7],['heal',9]];
+// 主角的技能全部來自啟用中的職業（見 D.JOB）。
 
 // ===== 同伴 =====
-// lv 是加入時的等級；ranged＝普通攻擊是遠程（站後衛不扣傷害）；ai 是自動行動時依序考慮的技能。
+// lv 是加入時的角色等級；job 是啟用中的職業，jobs 是擁有的職業與職業等級。
+// ranged＝普通攻擊是遠程（站後衛不扣傷害）；ai 是自動行動時優先考慮的技能（沒學會的會略過）。
 D.COMP={
- '葛蕾妲':{job:'鍛冶師',race:'人類',lv:4,row:'f',wpn:10,arm:3,col:'#e0703a',
+ '葛蕾妲':{job:'smith',jobs:{smith:12,warrior:3},race:'人類',lv:4,row:'f',wpn:10,arm:3,col:'#e0703a',
   base:{hp:85,mp:16,str:6,vit:5,int:2,mnd:3,agi:6},grow:{hp:12,mp:3,str:1.8,vit:1.2,int:0.4,mnd:.8,agi:.3},ai:['crack','hammer']},
- '赫爾嘉':{job:'騎士',race:'虎人',lv:8,row:'f',wpn:11,arm:5,col:'#8a8f98',
-  base:{hp:110,mp:14,str:6,vit:7,int:2,mnd:4,agi:7},grow:{hp:14,mp:3,str:1.5,vit:1.6,int:0.3,mnd:1,agi:.3},ai:['taunt','bash']},
- '伊瑟琳':{job:'巫女',race:'精靈',lv:7,row:'b',wpn:5,arm:1,col:'#dfe6f0',
+ '赫爾嘉':{job:'knight',jobs:{knight:8,warrior:20,beast:10},race:'虎人',lv:8,row:'f',wpn:11,arm:5,col:'#8a8f98',
+  base:{hp:110,mp:14,str:6,vit:7,int:2,mnd:4,agi:7},grow:{hp:14,mp:3,str:1.5,vit:1.6,int:0.3,mnd:1,agi:.3},ai:['guard','taunt','bash']},
+ '伊瑟琳':{job:'shrine',jobs:{shrine:10,priest:18},race:'精靈',lv:7,row:'b',wpn:5,arm:1,col:'#dfe6f0',
   base:{hp:70,mp:40,str:3,vit:3,int:5,mnd:9,agi:7},grow:{hp:9,mp:6,str:0.7,vit:.8,int:0.9,mnd:2,agi:.3},ai:['purify','mendall','mend']},
- '蜜絲緹':{job:'暗殺者',race:'狐人',lv:6,row:'f',wpn:9,arm:2,col:'#9a5ac8',
+ '蜜絲緹':{job:'assassin',jobs:{assassin:9,beast:6,explorer:8},race:'狐人',lv:6,row:'f',wpn:9,arm:2,col:'#9a5ac8',
   base:{hp:75,mp:20,str:6,vit:4,int:4,mnd:4,agi:14},grow:{hp:10,mp:4,str:1.7,vit:1,int:0.6,mnd:.8,agi:.5},ai:['backstab','venom','needle']},
- '奧黛菈':{job:'魔道士',race:'龍人',lv:9,row:'b',wpn:4,arm:1,col:'#3a5ab8',
-  base:{hp:65,mp:45,str:2,vit:3,int:10,mnd:6,agi:7},grow:{hp:8,mp:7,str:0.3,vit:.8,int:1.8,mnd:1.2,agi:.3},ai:['storm','ball']},
- '瑪蓮':  {job:'探索者',race:'人類',lv:7,row:'b',wpn:8,arm:2,ranged:1,col:'#c8a04a',
+ '奧黛菈':{job:'wizard',jobs:{wizard:3,mage:22,dragon:1},race:'龍人',lv:9,row:'b',wpn:4,arm:1,col:'#3a5ab8',
+  base:{hp:65,mp:45,str:2,vit:3,int:10,mnd:6,agi:7},grow:{hp:8,mp:7,str:0.3,vit:.8,int:1.8,mnd:1.2,agi:.3},ai:['mwall','storm','ball']},
+ '瑪蓮':  {job:'explorer',jobs:{explorer:24,merchant:2},race:'人類',lv:7,row:'b',wpn:8,arm:2,ranged:1,col:'#c8a04a',
   base:{hp:80,mp:18,str:5,vit:5,int:4,mnd:4,agi:9},grow:{hp:10,mp:3,str:1.3,vit:1.1,int:0.6,mnd:.8,agi:.4},ai:['firstaid','expose']},
- '蓓姬':  {job:'商人',race:'矮人',lv:4,row:'b',wpn:6,arm:2,ranged:1,col:'#3a7a52',
+ '蓓姬':  {job:'merchant',jobs:{merchant:20,explorer:1},race:'矮人',lv:4,row:'b',wpn:6,arm:2,ranged:1,col:'#3a7a52',
   base:{hp:70,mp:12,str:4,vit:4,int:5,mnd:5,agi:6},grow:{hp:8,mp:2,str:0.8,vit:.9,int:0.8,mnd:1,agi:.3},ai:['coin']},
- '朵莉':  {job:'藥草採取士',race:'兔人',lv:3,row:'b',wpn:5,arm:1,ranged:1,col:'#8ac86a',
+ '朵莉':  {job:'herbalist',jobs:{herbalist:11,explorer:2},race:'兔人',lv:3,row:'b',wpn:5,arm:1,ranged:1,col:'#8ac86a',
   base:{hp:60,mp:24,str:3,vit:3,int:5,mnd:7,agi:11},grow:{hp:8,mp:4,str:0.7,vit:.8,int:0.8,mnd:1.6,agi:.4},ai:['antidote','herb']}
 };
 D.START_PARTY=['葛蕾妲'];   // 啟用手帳時就在隊伍裡的同伴
@@ -148,47 +154,117 @@ D.ROW_MAX=3;     // 前衛、後衛各最多幾人
 // kind：phys 物理單體｜magic 魔法單體｜magicall 魔法全體｜heal 治療單體｜healall 治療全體
 //       cure 解除異常｜taunt 挑釁｜buff 全隊增傷｜expose 破綻｜coin 撒幣
 D.SKILL={
- // 主角
+ // 戰士、劍士
  str:   {n:'強擊',mp:3,kind:'phys',mult:1.8,d:'單體 1.8 倍傷害'},
+ slash: {n:'斬擊',mp:3,kind:'phys',mult:1.5,d:'單體 1.5 倍傷害'},
  combo: {n:'連擊',mp:4,kind:'phys',mult:.9,hits:2,d:'打兩次，各 0.9 倍傷害'},
  pierce:{n:'破甲',mp:4,kind:'phys',mult:1.2,pierce:1,d:'單體 1.2 倍傷害，無視防禦'},
  cheer: {n:'鼓舞',mp:6,kind:'buff',dur:3,d:'全隊傷害 +25%，持續 3 回合'},
- heal:  {n:'治療',mp:6,kind:'heal',pct:.35,d:'回復一名隊友 35% 生命'},
+ // （以下為同伴原有技能）
+ // 魔法使（單體四屬性、火焰全體）
+ fireball: {n:'火球',mp:3,kind:'magic',base:8,elem:'火',d:'火屬性魔法，單體'},
+ waterball:{n:'水球',mp:3,kind:'magic',base:8,elem:'水',d:'水屬性魔法，單體'},
+ windball: {n:'風球',mp:3,kind:'magic',base:8,elem:'風',d:'風屬性魔法，單體'},
+ earthball:{n:'土球',mp:3,kind:'magic',base:8,elem:'土',d:'土屬性魔法，單體'},
+ fstorm:   {n:'火焰風暴',mp:8,kind:'magicall',base:5,elem:'火',when:'crowd',d:'火屬性魔法，全體'},
+ // 僧侶
+ detox:{n:'解毒',mp:2,kind:'cure',cures:['poison','para'],d:'解除一人的中毒與麻痺'},
+ // 騎士
+ guard:{n:'掩護',mp:3,kind:'cover',d:'兩回合內，替隊友擋下單體攻擊'},
+ // 獸戰士、龍騎士
+ wild: {n:'野性衝擊',mp:3,kind:'phys',mult:1.6,d:'單體 1.6 倍傷害'},
+ dclaw:{n:'龍爪',mp:4,kind:'phys',mult:1.5,pierce:1,d:'單體 1.5 倍傷害，無視防禦'},
+ // 探索者（迷宮內使用，不是戰鬥技能）
+ walk:{n:'迷宮行走',mp:5,kind:'util',d:'在迷宮裡回到本層的入口小房間（戰鬥中不能用）'},
  // 葛蕾妲
- hammer:{n:'重槌',mp:3,kind:'phys',mult:1.7},
- crack: {n:'破甲槌',mp:4,kind:'phys',mult:1.2,pierce:1,when:'armored'},
+ hammer:{n:'重槌',mp:3,kind:'phys',mult:1.7,d:'單體 1.7 倍傷害'},
+ crack: {n:'破甲槌',mp:4,kind:'phys',mult:1.2,pierce:1,when:'armored',d:'單體 1.2 倍傷害，無視防禦'},
  // 赫爾嘉
- taunt: {n:'挑釁',mp:2,kind:'taunt'},
- bash:  {n:'盾擊',mp:3,kind:'phys',mult:1,fx:{k:'bind',p:.4}},
+ taunt: {n:'挑釁',mp:2,kind:'taunt',d:'三回合內，敵人比較會打自己'},
+ bash:  {n:'盾擊',mp:3,kind:'phys',mult:1,fx:{k:'bind',p:.4},d:'單體攻擊，有機會束縛'},
  // 伊瑟琳
- mend:   {n:'手當',mp:4,kind:'heal',base:22,scale:2.2},
- mendall:{n:'祈癒',mp:10,kind:'healall',base:10,scale:1.2},
- purify: {n:'淨化',mp:3,kind:'cure',cures:['poison','para','sleep','bind','slow','stone']},
+ mend:   {n:'手當',mp:4,kind:'heal',base:22,scale:2.2,d:'回復一名隊友的生命'},
+ mendall:{n:'祈癒',mp:10,kind:'healall',base:10,scale:1.2,d:'回復全隊的生命'},
+ purify: {n:'淨化',mp:3,kind:'cure',cures:['poison','para','sleep','bind','slow','stone'],d:'解除一人的所有異常狀態'},
  // 蜜絲緹
- venom:   {n:'毒刃',mp:2,kind:'phys',mult:1,fx:{k:'poison',p:.7}},
- needle:  {n:'麻痺針',mp:3,kind:'phys',mult:.8,fx:{k:'para',p:.5}},
- backstab:{n:'背刺',mp:4,kind:'phys',mult:2.4,when:'afflicted'},
+ venom:   {n:'毒刃',mp:2,kind:'phys',mult:1,fx:{k:'poison',p:.7},d:'單體攻擊，高機率中毒'},
+ needle:  {n:'麻痺針',mp:3,kind:'phys',mult:.8,fx:{k:'para',p:.5},d:'單體攻擊，有機會麻痺'},
+ backstab:{n:'背刺',mp:4,kind:'phys',mult:2.4,when:'afflicted',d:'對異常狀態中的敵人 2.4 倍傷害'},
  // 奧黛菈
- ball: {n:'元素彈',mp:4,kind:'magic',base:10,elems:['火','水','風','土'],names:{'火':'火球','水':'水球','風':'風球','土':'土球'}},
- storm:{n:'烈焰風暴',mp:10,kind:'magicall',base:7,elem:'火',when:'crowd'},
+ ball: {n:'元素彈',mp:4,kind:'magic',base:14,elems:['火','水','風','土'],names:{'火':'炎彈','水':'水彈','風':'風彈','土':'岩彈'},d:'自動挑敵人的弱點屬性，單體'},
+ storm:{n:'烈焰風暴',mp:10,kind:'magicall',base:10,elem:'火',when:'crowd',d:'火屬性魔法，全體'},
+ mwall:{n:'魔法壁',mp:6,kind:'wall',dur:3,d:'三回合內，全隊受到的魔法傷害減半'},
  // 瑪蓮
- firstaid:{n:'應急包紮',mp:3,kind:'heal',base:25,scale:1},
- expose:  {n:'看破',mp:3,kind:'expose'},
+ firstaid:{n:'應急包紮',mp:3,kind:'heal',base:25,scale:1,d:'回復一名隊友的生命'},
+ expose:  {n:'看破',mp:3,kind:'expose',d:'讓一個敵人受到的傷害提高 25%'},
  // 蓓姬
- coin:{n:'撒幣',mp:0,kind:'coin',cost:10,base:18,perLv:3},
+ coin:{n:'撒幣',mp:0,kind:'coin',cost:10,base:18,perLv:3,d:'花 10 納爾，砸一個敵人'},
  // 朵莉
- herb:    {n:'藥草敷貼',mp:3,kind:'heal',base:18,scale:1.5},
- antidote:{n:'解毒草',mp:2,kind:'cure',cures:['poison','para']}
+ herb:    {n:'藥草敷貼',mp:3,kind:'heal',base:18,scale:1.5,d:'回復一名隊友的生命'},
+ antidote:{n:'解毒草',mp:2,kind:'cure',cures:['poison','para'],d:'解除一人的中毒與麻痺'}
 };
-D.MAGIC_INT=1.2;     // 魔法傷害 = 基礎值 + 知力 × 這個數
+D.CHANT=['magic','magicall'];   // 要詠唱的技能種類：回合結束才發動，同一回合我方只能一人詠唱
+D.MAGIC_INT=1.2;
+
+// ===== 職業 =====
+// fx：能力加成（小＝0.1、中＝0.2、大＝0.3）。體力加成同時加生命。
+// skills：[技能, 需要的職業等級]。cond：主角取得這個職業的條件。
+// race：種族職業，主角（人類）不能取得。passive：被動效果的說明。
+D.JOB={
+ villager:  {n:'村人',fx:{},skills:[],cond:{t:'start'},d:'沒有任何加成。'},
+ explorer:  {n:'探索者',fx:{vit:.1,hp:.1},skills:[['firstaid',3],['walk',5],['expose',10]],cond:{t:'enter'},d:'體力小上昇。'},
+ warrior:   {n:'戰士',fx:{str:.1,vit:.1,hp:.1},skills:[['str',1],['taunt',5],['combo',10]],cond:{t:'weaponKill',n:10},d:'腕力、體力小上昇。'},
+ swordsman: {n:'劍士',fx:{str:.2},skills:[['slash',1],['pierce',5]],cond:{t:'normalKill',n:20},d:'腕力中上昇。'},
+ priest:    {n:'僧侶',fx:{mnd:.1,mp:.1},skills:[['mend',1],['detox',5],['mendall',10]],cond:{t:'fistKill',n:1},d:'精神、MP 小上昇。'},
+ mage:      {n:'魔法使',fx:{int:.2,mp:.1},skills:[['fireball',1],['waterball',3],['windball',5],['earthball',7],['fstorm',12]],cond:{t:'scrollKill',n:5},d:'知力中上昇、MP 小上昇。'},
+ assassin:  {n:'暗殺者',fx:{agi:.1},skills:[['venom',1],['needle',3],['backstab',5]],cond:{t:'poisonKill',n:1},d:'敏捷小上昇。',passive:'讓敵人陷入異常的機率 ×1.5，自己陷入異常的機率減半'},
+ merchant:  {n:'商人',fx:{},skills:[['coin',5]],cond:{t:'spent',n:1000},d:'沒有能力加成。',passive:'隊伍裡有人啟用商人時，買東西打九折'},
+ herbalist: {n:'藥草採取士',fx:{mnd:.1},skills:[['herb',1],['antidote',3]],cond:{t:'herb',n:5},d:'精神小上昇。',passive:'隊伍裡有人啟用時，藥品效果 +30%；主角啟用時，採藥多拿一份'},
+ smith:     {n:'鍛冶師',fx:{str:.1},skills:[['hammer',1],['crack',5]],cond:{t:'craft'},d:'腕力小上昇。',passive:'能在工坊製作、融合、強化（M3-4）'},
+ knight:    {n:'騎士',fx:{vit:.2,hp:.2,str:.1},skills:[['taunt',1],['bash',3],['guard',5]],cond:{t:'job',job:'warrior',lv:15},d:'體力中上昇、腕力小上昇。'},
+ wizard:    {n:'魔道士',fx:{int:.3,mp:.1},skills:[['ball',1],['storm',1],['mwall',5]],cond:{t:'job',job:'mage',lv:20},d:'知力大上昇、MP 小上昇。'},
+ shrine:    {n:'巫女',fx:{mnd:.2,mp:.2},skills:[['mend',1],['mendall',3],['purify',5]],cond:{t:'job',job:'priest',lv:15},d:'精神、MP 中上昇。'},
+ adventurer:{n:'冒險者',fx:{vit:.2,hp:.2},skills:[['cheer',5]],cond:{t:'job',job:'explorer',lv:25},d:'體力中上昇。'},
+ beast:     {n:'獸戰士',fx:{agi:.2,str:.1},skills:[['wild',1]],race:1,d:'敏捷中上昇、腕力小上昇。'},
+ dragon:    {n:'龍騎士',fx:{str:.2,vit:.2,hp:.2},skills:[['dclaw',1]],race:1,d:'腕力、體力中上昇。'}
+};
+D.JOB_ORDER=['villager','explorer','warrior','swordsman','priest','mage','assassin','merchant','herbalist','smith','knight','wizard','shrine','adventurer','beast','dragon'];
+D.JOB_XP=20;        // 職業升級需要的經驗 = 20 × 目前職業等級 ^ JOB_EXP
+D.JOB_EXP=1.5;
+D.XP_GAP=0.25;      // 角色等級每比魔物高 1 級，角色經驗少 25%
+D.XP_GAP_MIN=0.02;  // 最少還有 2%（經驗倍率讓你更快到頂，但頂的高度由樓層決定）
+
+// ===== 獎勵點數 =====
+// 總數 = 98 + 第一職業的等級（開局 99 點）。只有主角有，在地面可以隨時重新分配。
+// tiers：分級的項目。sum:1 表示累加（職業欄），否則只算目前那一級的點數（擇一）。
+D.BP_BASE=98;
+D.BONUS=[
+ {id:'appraise',n:'鑑定',cost:[1],d:'看得到魔物的等級與弱點'},
+ {id:'jobset',n:'職業設定',cost:[1],d:'可以更換自己與同伴的職業'},
+ {id:'slot',n:'職業欄',cost:[1,2,4,8,16],sum:1,names:['第二職業','第三職業','第四職業','第五職業','第六職業'],d:'多一個職業欄，所有啟用中的職業加成與技能同時生效'},
+ {id:'exp',n:'經驗倍率',cost:[2,5,10,20],val:[2,3,5,10],d:'全隊的角色經驗與職業經驗加倍'},
+ {id:'weapon',n:'異界之劍',cost:[1,3,7,15,31,63],wpn:[12,16,22,28,36,46],drainHp:[0,0,.1,.1,.15,.2],drainMp:[0,0,0,0,.05,.08],d:'只有你能召出的劍；三階起攻擊吸收生命，五階起吸收 MP'},
+ {id:'warp',n:'Warp',cost:[2],d:'在迷宮任何位置回到灰榆鎮旅館；在地面任何地方直接進入迷宮（不用入場費）。每次消耗 MP 上限的 40%'},
+ {id:'quick',n:'詠唱省略',cost:[3],d:'你的魔法不用詠唱，立刻發動，也不受「一回合只能一人詠唱」限制'},
+ {id:'mpregen',n:'MP 回復',cost:[1,3,7],val:[1,2,4],names:['小','中','大'],d:'戰鬥中每回合回復 MP'}
+];
+D.BP_STATS=[['str','腕力'],['vit','體力'],['int','知力'],['mnd','精神'],['agi','敏捷']];   // 每點 +1
+D.WARP_MP=0.4;
+// 配點範例（M2 的三種配法）
+D.BP_PRESET={
+ '神兵流':{weapon:6,appraise:1,jobset:1,slot:2,warp:1,exp:3,str:19},
+ '多職流':{slot:5,appraise:1,jobset:1,weapon:4,exp:4,warp:1,quick:1,mpregen:3,int:19},
+ '練功流':{exp:4,slot:2,appraise:1,jobset:1,weapon:3,warp:1,str:20,vit:15,agi:15,mnd:7,int:8}
+};     // 魔法傷害 = 基礎值 + 知力 × 這個數
 D.NEST={extra:3,max:6};   // 魔物房的魔物數 = 該層遭遇上限 + extra，最多 max
 
 // ===== 樓層 =====
 // 內部用連續編號：1～7 是灰榆迷宮，8～19 是珀蘭大迷宮第 1～12 層。
-// lv 是該迷宮內的層數，也是魔物等級。mons 第一個是該層主要魔物。
+// lv 是該迷宮內的層數（顯示用）；elv 是魔物等級＝層數＋迷宮的 lvOff（珀蘭 +6：第 1 層相當於灰榆最深處）。
+// mons 第一個是該層主要魔物。
 function fl(dg,lv,size,boss,mons){
  var name=D.DUNGEON[dg].n+'・第'+lv+'層';
- return{dg:dg,lv:lv,n:name,size:size,seed:(dg==='hui'?1000:5000)+lv*1101,boss:boss,mons:mons,nM:size};
+ return{dg:dg,lv:lv,elv:lv+(D.DUNGEON[dg].lvOff||0),n:name,size:size,seed:(dg==='hui'?1000:5000)+lv*1101,boss:boss,mons:mons,nM:size};
 }
 D.FL=[null,
  fl('hui',1, 9,'大苔菇',  ['苔菇']),
