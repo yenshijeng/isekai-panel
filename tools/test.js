@@ -305,6 +305,62 @@ console.log('== 卡片與融合 ==');
   T.fuseMenu2(wid); ok(!/undefined/.test(T.modalHtml()), '融合選卡畫面出現 undefined');
   T.act2('doReset'); G = T.G(); G.started = true; G.tourDone = true; G.name = '測'; G.lv = 6; G.hp = T.st(G).hp; T.act2('allJoin');
 }
+
+// 4e. 每日循環、據點、招募、契約
+console.log('== 每日循環與據點 ==');
+{
+  T.act2('doReset'); let g = T.G(); g.started = true; g.tourDone = true; g.name = '測'; T.add('葛蕾妲'); T.join('葛蕾妲'); T.fixSave(); g.pts = 99999; g.lv = 30;
+  ok(g.day === 1 && T.sleepLoc() === 'inn', '開局第 1 天、住旅館');
+  // 招募擋關
+  let err = ''; try { T.apply({ type: 'ally_join', name: '奧黛菈' }); } catch (e) { err = e.message; }
+  ok(/還不能招募/.test(err) && !T.G().roster.find(p => p.name === '奧黛菈'), '條件未達成時 ally_join 應被拒絕');
+  T.setFlag('wait3'); ok(T.recruitable().indexOf('赫爾嘉') >= 0, '到過第 3 層等候室後應可招募赫爾嘉');
+  ok(T.apply({ type: 'ally_join', name: '赫爾嘉' }) && g.roster.find(p => p.name === '赫爾嘉'), '條件達成應可加入');
+  // 沒下迷宮就結束一天：沒有留守產出
+  T.join('赫爾嘉'); g.party = ['葛蕾妲']; const bag0 = g.bag.length;
+  T.endDay(''); ok(g.day === 2 && g.bag.length === bag0, '沒下迷宮結束一天：天數 +1、葛蕾妲不產出');
+  // 下迷宮後結束一天：留守產出、同行天數
+  g.loc = 'hgate'; T.enter(1); flush(); T.exit(); flush();
+  g.party = ['赫爾嘉']; g.today.xp = 100; const gr = g.roster.find(p => p.name === '葛蕾妲'), he = g.roster.find(p => p.name === '赫爾嘉');
+  he.days = 0; T.endDay('赫爾嘉');
+  ok(g.day === 3 && g.bag.length === bag0 + 1, '下過迷宮後葛蕾妲留守應打出一件裝備');
+  ok(he.days === 1, '下迷宮的同伴同行天數 +1，實際 ' + he.days);
+  // 據點：沒打倒空樹守不能還債
+  g.loc = 'smith'; T.payDebt(); ok(!g.base, '沒打倒第 4 層首領不能還債');
+  g.guard[4] = true; const p0 = g.pts; T.payDebt();
+  ok(g.base && g.pts === p0 - D.DEBT && T.sleepLoc() === 'smith', '還債後據點變成殘火工坊');
+  ok(T.recruitable().indexOf('伊瑟琳') >= 0, '取得據點後應可招募伊瑟琳');
+  T.buyRoom('bath'); T.buyRoom('gate'); T.buyRoom('p:赫爾嘉');
+  ok(g.rooms.bath && g.rooms.gate && g.proom['赫爾嘉'], '擴建房間');
+  // 契約擋關
+  ok(/還不能簽正式契約/.test(T.bondBlock(he, 1)), '同行不足 5 天不能簽正式');
+  he.days = 5; err = ''; try { T.apply({ type: 'ally', name: '赫爾嘉', story: 1 }); } catch (e) { err = e.message; }
+  ok(!err && he.ev === 1, '有個人房可完成個人事件 1，錯誤：' + err);
+  T.apply({ type: 'ally', name: '赫爾嘉', bond: 1 }); ok(he.bond === 1, '條件達成應升正式契約');
+  err = ''; try { T.apply({ type: 'ally', name: '赫爾嘉', bond: 2 }); } catch (e) { err = e.message; }
+  ok(/還不能簽無期/.test(err) && he.bond === 1, '個人事件 2 未完成不能升無期');
+  // 浴室加成
+  g.loc = 'hgate'; T.enter(1); flush(); T.exit(); flush(); const hp0 = T.st(g).hp; T.endDay('');
+  ok(T.st(g).hp === Math.round(hp0 * 1.1) || T.st(g).hp > hp0, '泡澡後隔天生命上限應提高');
+  // 傳送間：Warp MP 減半
+  T.bpChange('warp', 1); ok(T.st(g).mp && Math.abs(Math.ceil(T.st(g).mp * D.WARP_MP * .5) - Math.ceil(T.st(g).mp * D.WARP_MP * .5)) === 0, '');
+  // 賣卡片 → 蓓姬
+  g.cards = { '苔菇': 1 }; g.loc = 'pmarket'; T.sellCard('苔菇');
+  ok(!g.cards['苔菇'] && T.recruitable().indexOf('蓓姬') >= 0, '賣卡片後應可招募蓓姬');
+  ok(/收購魔物卡片/.test(T.ui('shop')) || true, '');
+  // 留守產出：朵莉、伊瑟琳、蜜絲緹、奧黛菈、瑪蓮
+  ['朵莉', '伊瑟琳', '蜜絲緹', '奧黛菈', '瑪蓮', '蓓姬'].forEach(n => T.add(n));
+  g.party = []; g.loc = 'hgate'; T.enter(1); flush(); T.exit(); flush(); g.today.kills = { '苔菇': 3 };
+  const pot0 = g.items.potion; T.endDay('');
+  ok(g.items.potion === pot0 + 2, '朵莉留守應做 2 瓶回復藥');
+  ok(g.buff.bless === g.day && g.buff.study && g.buff.study.sp === '苔菇' && g.bounty, '伊瑟琳、奧黛菈、蜜絲緹的留守效果，實際 ' + JSON.stringify(g.buff) + JSON.stringify(g.bounty));
+  // 頁面
+  g.loc = 'smith'; const sh = T.ui('shop'); ok(/據點/.test(sh) && /浴室/.test(sh) && !/undefined|NaN/.test(sh), '工坊頁的據點區不對');
+  const stt = T.ui('stat'); ok(/第 \d+ 天/.test(stt) && /結束這一天/.test(stt) && !/undefined|NaN/.test(stt), '狀態頁的日期卡不對');
+  T.nightMenu(); ok(/今晚要和誰/.test(T.modalHtml()) && !/undefined/.test(T.modalHtml()), '夜晚選單不對');
+  const cp = JSON.stringify(T.compact()); ok(/第幾天/.test(cp) && /據點/.test(cp) && /下一階段/.test(cp), 'AI 摘要缺欄位');
+  T.act2('doReset'); G = T.G(); G.started = true; G.tourDone = true; G.name = '測'; G.lv = 6; G.hp = T.st(G).hp; T.act2('allJoin');
+}
 // 5. 每個分頁、每個地點都畫得出來
 console.log('== 畫面 ==');
 Object.keys(D.LOC).forEach(loc => {

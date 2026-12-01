@@ -188,13 +188,14 @@ function genFloor(f){
 // ===== 存檔 =====
 var G;
 function fresh(){return{v:1,started:false,name:'',lv:1,xp:0,hp:100,mp:20,row:'f',pts:60,items:{potion:2,fire:1,revive:0,stone:0,antidote:0},keys:0,ua:0,ud:0,loc:'inn',in:false,f:1,x:1,y:1,turn:0,seen:{},taken:{},slain:{},opened:{},guard:{},bound:[],steps:0,
- jobs:{villager:{lv:1,xp:0}},active:['villager'],bp:{},jc:{},roster:[],party:[],notes:[],processed:[],battle:null,run:null,dead:false,idle:0,auto:true,test:false,tourDone:false,cleared:false}}
+ jobs:{villager:{lv:1,xp:0}},active:['villager'],bp:{},jc:{},roster:[],party:[],gear:{},bag:[],cards:{},gid:0,notes:[],processed:[],battle:null,run:null,dead:false,idle:0,auto:true,test:false,tourDone:false,cleared:false}}
 function load(){try{var t=localStorage.getItem(KEY);if(t){var o=JSON.parse(t);if(o&&o.v===1){if(o.mp==null){o.mp=20;o.row='f';o.roster=[];o.party=[];o.battle=null}if(!o.jobs){o.jobs={villager:{lv:1,xp:0}};o.active=['villager'];o.bp={};o.jc={}}(o.roster||[]).forEach(function(p){var t=D.COMP[p.name];if(t&&!p.jobs){p.jobs={};Object.keys(t.jobs).forEach(function(j){p.jobs[j]={lv:t.jobs[j],xp:0}});p.job=t.job}});return o}}}catch(e){}return null}
-G=load()||fresh();
+G=load()||fresh();fixSave();
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}arm()}
 function tplOf(u){return u===G?D.HERO:D.COMP[u.name]}
 function st(u){var t=tplOf(u),l=(u.lv||1)-1,o={},pct={};
  jobOf(u).forEach(function(j){var fx=JOB[j]?JOB[j].fx:{};Object.keys(fx).forEach(function(k){pct[k]=(pct[k]||0)+fx[k]})});
+ var cf=cardFx(u);if(cf.str)pct.str=(pct.str||0)+cf.str;if(cf.int)pct.int=(pct.int||0)+cf.int;
  ['hp','mp','str','vit','int','mnd','agi'].forEach(function(k){o[k]=Math.round((t.base[k]+t.grow[k]*l)*(1+(pct[k]||0)))+(u===G?bpv(k):0)});
  var wt=u===G?bpv('weapon'):0;o.wpn=(wt?bpDef('weapon').wpn[wt-1]:t.wpn)+3*(u.ua|0);
  o.def=t.arm+(u.ud|0)+Math.floor(o.vit*.3);o.res=Math.floor(o.mnd*.3);return o}
@@ -208,7 +209,7 @@ function members(){return[G].concat(partyList())}
 function uname(u){return u===G?(G.name||'你'):u.name}
 function rowOf(u){return u.row||tplOf(u).row}
 function xpNeed(lv){return 30*lv}
-function addComp(nm){var t=D.COMP[nm];if(!t)return null;var p=person(nm);if(!p){p={name:nm,lv:t.lv,xp:0,row:t.row,ua:0,ud:0,state:'ok',bond:0,job:t.job,jobs:{}};Object.keys(t.jobs).forEach(function(j){p.jobs[j]={lv:t.jobs[j],xp:0}});var s=st(p);p.hp=s.hp;p.mp=s.mp;G.roster.push(p)}return p}
+function addComp(nm){var t=D.COMP[nm];if(!t)return null;var p=person(nm);if(!p){p={gear:{},name:nm,lv:t.lv,xp:0,row:t.row,ua:0,ud:0,state:'ok',bond:0,job:t.job,jobs:{}};Object.keys(t.jobs).forEach(function(j){p.jobs[j]={lv:t.jobs[j],xp:0}});var s=st(p);p.hp=s.hp;p.mp=s.mp;G.roster.push(p)}return p}
 function fixRows(){['f','b'].forEach(function(r){var o=r==='f'?'b':'f',list=members().filter(function(u){return rowOf(u)===r});while(list.length>D.ROW_MAX)list.pop().row=o})}
 function joinParty(nm){var p=addComp(nm);if(!p)return'沒有這位同伴';if(G.party.indexOf(nm)>=0)return'';if(G.party.length>=D.PARTY_MAX)return'隊伍已滿';G.party.push(nm);fixRows();return''}
 function setRow(u,r){if(rowOf(u)===r)return'';if(members().filter(function(x){return rowOf(x)===r}).length>=D.ROW_MAX)return(r==='f'?'前衛':'後衛')+'已滿（最多 '+D.ROW_MAX+' 人）';u.row=r;return''}
@@ -225,18 +226,19 @@ function gainXp(foes,flv){var ups=[],mult=expMult(),raw=foes.reduce(function(a,f
  return ups.concat(grantJobs())}
 function jcv(k){return(G.jc&&G.jc[k])|0}
 function jcAdd(k,n){G.jc=G.jc||{};G.jc[k]=(G.jc[k]|0)+(n||1)}
-function condMet(c){if(!c)return false;switch(c.t){case'start':return true;case'enter':return !!jcv('entered');case'craft':return false;
+function condMet(c){if(!c)return false;switch(c.t){case'start':return true;case'enter':return !!jcv('entered');case'craft':return jcv('craft')>=1;
  case'job':return jobLv(G,c.job)>=c.lv&&!!G.jobs[c.job];default:return jcv(c.t)>=c.n}}
 function condText(c){var u={weaponKill:'用武器（普通攻擊或物理技能）給魔物最後一擊',normalKill:'用普通攻擊給魔物最後一擊',fistKill:'徒手給魔物最後一擊',scrollKill:'用火之卷軸打倒魔物',poisonKill:'讓你下的毒毒死魔物',spent:'在商店累計花費納爾',herb:'在迷宮裡採藥'};
- if(c.t==='enter')return'第一次進入迷宮';if(c.t==='craft')return'在工坊完成一件裝備（M3-4 開放）';if(c.t==='job')return JOB[c.job].n+' 達到 Lv.'+c.lv;
+ if(c.t==='enter')return'第一次進入迷宮';if(c.t==='craft')return'在殘火工坊自己動手打造一件裝備';if(c.t==='job')return JOB[c.job].n+' 達到 Lv.'+c.lv;
  return(u[c.t]||c.t)+' '+c.n+(c.t==='spent'?' 納爾':' 次')+'（目前 '+Math.min(jcv(c.t),c.n)+'）'}
 function grantJobs(){var got=[];D.JOB_ORDER.forEach(function(j){var J=JOB[j];if(J.race||G.jobs[j]||!condMet(J.cond))return;G.jobs[j]={lv:1,xp:0};
   var vi=G.active.indexOf('villager');if(vi>=0)G.active[vi]=j;else if(G.active.length<slots())G.active.push(j);
   got.push('取得新職業：'+J.n+(G.active.indexOf(j)>=0?'（已啟用）':''));note('取得職業：'+J.n)});
  got.forEach(function(s){toast(s)});return got}
 function note(t){G.notes.push(t);if(G.notes.length>8)G.notes.shift()}
-function newRun(){return{kills:{},pts:0,xp:0,items:{},pages:[],boss:[],downs:{},lost:[],deep:1,steps0:G.steps,lv0:G.lv,rests:0,bound:[]}}
-function R(){return G.run||(G.run=newRun())}
+function newRun(){return{cards:[],broke:[],kills:{},pts:0,xp:0,items:{},pages:[],boss:[],downs:{},lost:[],deep:1,steps0:G.steps,lv0:G.lv,rests:0,bound:[]}}
+function R(){var r=G.run||(G.run=newRun());r.cards=r.cards||[];r.broke=r.broke||[];return r}
+function fixSave(){G.gear=G.gear||{};G.bag=G.bag||[];G.cards=G.cards||{};G.gid=G.gid|0;(G.roster||[]).forEach(function(p){p.gear=p.gear||{}})}
 function addItem(k,n){var r=R();r.items[k]=(r.items[k]||0)+(n||1)}
 
 // ===== 迷宮狀態 =====
@@ -298,6 +300,7 @@ function summary(ending){var r=R(),L=['【探索紀錄】'],f0=r.from||G.f;
  if(r.bound.length)L.push('新打通的樓層：'+r.bound.join('、'));
  var it=[];if(r.pts)it.push('納爾 +'+r.pts);Object.keys(r.items).forEach(function(n){it.push(itemName(n)+'×'+r.items[n])});if(r.xp)it.push('經驗 +'+r.xp);if(G.lv>r.lv0)it.push('升到 Lv.'+G.lv);
  L.push('收穫：'+(it.join('、')||'無'));
+ if(r.cards&&r.cards.length)L.push('魔物卡片：'+r.cards.join('、'));if(r.broke&&r.broke.length)L.push('替身發動：'+r.broke.join('、'));
  if(r.fee)L.push('入場費：'+r.fee+' 納爾');
  var team=G.party.map(function(n){return n+(r.downs[n]?'（途中倒地過）':'（正常）')}).join('、');
  if(team)L.push('同伴：'+team);if(r.nest)L.push('清掉了一間魔物房。');
@@ -347,6 +350,8 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-m]')
  if(m==='warpin'){closeModal();enterDungeon(a,'warp');return}
  if(m==='bp'){bpChange(a,+b.dataset.d);return}if(m==='bpp'){bpPreset(a);return}if(m==='bpclr'){bpClear();return}
  if(m==='cjob'){setCompJob(a,b.dataset.j);return}
+ if(m==='gear'){gearMenu(a);return}if(m==='eqp'){var q=a.split(':');equip(q[0],q[1]);return}if(m==='unq'){var q2=a.split(':');unequip(q2[0],q2[1]);return}
+ if(m==='craft'){craft(a);return}if(m==='fz0'){fuseMenu();return}if(m==='fz1'){fuseMenu2(a);return}if(m==='fz2'){var z=a.split(':');fuse(z[0],z[1],z[2]==='1');return}
 });
 
 // ===== 戰鬥 =====
@@ -354,7 +359,7 @@ function startBattle(cfg){if(G.battle&&G.battle.pending&&BT)return;
  G.battle={pending:true,type:cfg.type,id:cfg.id||null,foes:cfg.foes.slice(),ctx:cfg.ctx,where:cfg.where||'',why:cfg.why||''};initBT();persist()}
 function mkUnit(u,i){var s=st(u),t=tplOf(u),me=u===G;
  return{id:me?'P':'A'+i,ref:u,name:uname(u),side:me?'p':'a',job:jobShort(u),act:jobOf(u),quick:me&&!!bpv('quick'),row:rowOf(u),hp:Math.max(0,Math.min(u.hp,s.hp)),max:s.hp,mp:Math.max(0,Math.min(u.mp|0,s.mp)),mmp:s.mp,
-  str:s.str,int:s.int,mnd:s.mnd,agi:s.agi,wpn:s.wpn,armor:s.def,res:s.res,ranged:!!t.ranged,ai:me?[]:aiList(u),lv:u.lv,fx:{}}}
+  str:s.str,int:s.int,mnd:s.mnd,agi:s.agi,wpn:s.wpn,armor:s.def,res:s.res,ranged:!!t.ranged,ai:me?[]:aiList(u),lv:u.lv,fx:{},eq:cardFx(u)}}
 function initBT(){var c=G.battle;
  var party=members().map(mkUnit);if(party[0].hp<=0)party[0].hp=1;
  var foes=c.foes.map(function(k,i){var t=enemyStat(k,c.ctx==='dg'?G.f:0);return{id:'E'+i,name:k,side:'e',hp:t.hp,max:t.hp,dmg:t.d,armor:t.arm||0,res:0,agi:t.agi||7,boss:!!t.boss,uniq:!!t.uniq,shape:t.shape,col:t.col,img:t.img,weak:t.weak||[],tr:t,fx:{},n:0}});
@@ -375,8 +380,8 @@ function addFx(tg,k,src){var F=D.FX[k];if(tg.hp<=0||tg.fx[k])return false;if(k==
  if(tg.side==='e'&&tg.uniq&&D.BOSS_IMMUNE.indexOf(k)>=0){blog(nm(tg)+' 不受'+F.n+'影響');return false}
  var dur=(tg.side==='e'&&F.foeDur)?F.foeDur:(F.dur||99);if(dur<90&&tg.acted===BT.round)dur++;
  tg.fx[k]=dur;if(k==='stone'||k==='sleep'||k==='bind'){tg.chant=null;tg.charging=false}blog(nm(tg)+' 陷入'+F.n+'！');return true}
-function tryFx(tg,fx,src){if(!fx)return;var p=fx.p;if(src&&src.act&&src.act.indexOf('assassin')>=0)p*=1.5;if(tg.act&&tg.act.indexOf('assassin')>=0)p*=.5;if(Math.random()<p)addFx(tg,fx.k,src)}
-function applyDmg(a,d,v,tag,weak){d.hp-=v;blog(nm(a)+tag+nm(d)+'，造成 '+v+' 傷害'+(weak?'（弱點！）':''));
+function tryFx(tg,fx,src){if(!fx)return;var p=fx.p;if(tg.eq){var rk=tg.eq[fx.k+'Res'];if(rk>=1){if(Math.random()<p)blog(nm(tg)+' 的裝備擋下了'+D.FX[fx.k].n);return}if(rk)p*=1-rk}if(src&&src.act&&src.act.indexOf('assassin')>=0)p*=1.5;if(tg.act&&tg.act.indexOf('assassin')>=0)p*=.5;if(Math.random()<p)addFx(tg,fx.k,src)}
+function applyDmg(a,d,v,tag,weak){if(d.side!=='e'&&d.eq&&d.eq.sub&&d.hp>0&&v>=d.hp){v=d.hp-1;subBreak(d)}d.hp-=v;blog(nm(a)+tag+nm(d)+'，造成 '+v+' 傷害'+(weak?'（弱點！）':''));
  if(d.fx.sleep&&d.hp>0){delete d.fx.sleep;blog(nm(d)+' 被打醒了')}
  if(d.hp<=0){d.hp=0;d.fx={};d.chant=null;d.charging=false;blog(nm(d)+(d.side==='e'?' 倒下了':' 倒地了！'));if(d.side==='e'&&a.side==='p')credit(a.how)}
  if(d.side!=='e')flash=1;return v}
@@ -384,12 +389,15 @@ function credit(h){if(h==='normal'){jcAdd('normalKill');jcAdd('weaponKill')}else
 function dealPhys(a,d,mult,tag,opt){opt=opt||{};var atk=a.side==='e'?a.dmg:((opt.fist?0:a.wpn)+a.str),m=mult||1;
  if(a.side!=='e'){if(BT.buff)m*=1.25;if(a.row==='b'&&!a.ranged)m*=D.BACK_MELEE}
  if(d.fx.expose)m*=1+D.FX.expose.bonus;
+ var wk=false,E=(a.side!=='e'&&!opt.fist)?a.eq:null;if(E){if(E.fireAtk&&d.weak&&d.weak.indexOf('火')>=0){m*=D.WEAK*E.fireAtk;wk=true}else if(E.waterAtk&&d.weak&&d.weak.indexOf('水')>=0){m*=D.WEAK*E.waterAtk;wk=true}
+  if(E.ramp){if(a.rampT===d.id)a.ramp=(a.ramp|0)+1;else{a.ramp=0;a.rampT=d.id}m*=1+Math.min(.5,a.ramp*E.ramp)}}
+ m*=defMod(a,d,null);
  var v=atk*m*rf(.85,1.15);if(d.def)v*=.5;v=Math.max(1,Math.round(v-(opt.pierce?0:d.armor)));
- var out=applyDmg(a,d,v,tag||' 攻擊 ');if(a.side==='p'&&!opt.fist){var wt=bpv('weapon');if(wt){var W=bpDef('weapon'),dh=Math.round(out*W.drainHp[wt-1]),dm=Math.round(out*W.drainMp[wt-1]);if(dh&&a.hp>0&&a.hp<a.max){a.hp=Math.min(a.max,a.hp+dh);blog('異界之劍吸收了 '+dh+' 生命')}if(dm&&a.mp<a.mmp){a.mp=Math.min(a.mmp,a.mp+dm)}}}
+ var out=applyDmg(a,d,v,tag||' 攻擊 ',wk);if(E)onHitFx(a,d,out,E);if(a.side==='p'&&!opt.fist){var wt=bpv('weapon');if(wt){var W=bpDef('weapon'),dh=Math.round(out*W.drainHp[wt-1]),dm=Math.round(out*W.drainMp[wt-1]);if(dh&&a.hp>0&&a.hp<a.max){a.hp=Math.min(a.max,a.hp+dh);blog('異界之劍吸收了 '+dh+' 生命')}if(dm&&a.mp<a.mmp){a.mp=Math.min(a.mmp,a.mp+dm)}}}
  return out}
 function dealMagic(a,d,base,elem,tag,mult){var pw=a.side==='e'?a.dmg*(mult||1):(base+a.int*D.MAGIC_INT),m=1,weak=false;
  if(a.side!=='e'&&BT.buff)m*=1.25;if(elem&&d.weak&&d.weak.indexOf(elem)>=0){m*=D.WEAK;weak=true}if(d.fx.expose)m*=1+D.FX.expose.bonus;
- if(d.side!=='e'&&BT.wall)m*=.5;var v=pw*m*rf(.9,1.1);if(d.def)v*=.5;v=Math.max(1,Math.round(v-(d.res||0)));
+ if(d.side!=='e'&&BT.wall)m*=.5;m*=defMod(a,d,elem);var v=pw*m*rf(.9,1.1);if(d.def)v*=.5;v=Math.max(1,Math.round(v-(d.res||0)));
  return applyDmg(a,d,v,tag,weak)}
 function healU(tg,v,by,tag){var b=tg.hp;tg.hp=Math.min(tg.max,tg.hp+Math.round(v));blog(nm(by)+tag+(tg===by?'自己':nm(tg))+'，回復 '+(tg.hp-b)+' 生命')}
 function lowest(th){return liveP().filter(function(p){return p.hp<p.max*th}).sort(function(a,b){return a.hp/a.max-b.hp/b.max})[0]}
@@ -442,6 +450,7 @@ function targets(){var w=[];frontP().forEach(function(p){w.push(p);if(p.fx.taunt
 function cover(t){var c=liveP().filter(function(p){return p.fx.cover&&p!==t&&!p.fx.stone})[0];if(c){blog(nm(c)+' 擋在 '+nm(t)+' 前面！');return c}return t}
 function foeAct(f){var lp=liveP();if(!lp.length)return;var tr=f.tr,r=BT.round;f.n++;
  if(tr.sluggish&&f.n%2===1){blog(f.name+' 緩緩舉起手臂');return}
+ if(f.chant&&f.stall){f.stall=0;blog(f.name+' 重新調整詠唱的節奏');return}
  if(f.chant){f.chant=null;blog(f.name+' 的詠唱完成了！');dealMagic(f,cover(pick(lp)),0,tr.cast.elem,' 的'+tr.cast.n+'擊中 ',tr.cast.mult);return}
  if(f.charging){f.charging=false;dealPhys(f,cover(pick(targets())),tr.charge.mult,' 全力衝撞 ');return}
  if(tr.cast&&f.n%2===1){f.chant=1;blog(f.name+' 開始詠唱，腳下浮現魔法陣');return}
@@ -532,13 +541,14 @@ function surfaceReport(res,extra){var c=BT.cfg,cnt={};BT.foes.forEach(function(f
 function win(){BT.over='win';sync();var c=BT.cfg,xp=0,pts=0,k={};BT.foes.forEach(function(f){xp+=f.tr.xp;pts+=f.tr.pts;k[f.name]=(k[f.name]||0)+1});
  if(c.ctx==='dg')noteDowns();standUp();G.pts+=pts;var ups=gainXp(BT.foes,c.ctx==='dg'?lvOf(G.f):1);xp=Math.round(xp*expMult());
  var drop='';if(Math.random()<.25){G.items.potion++;drop='，撿到一瓶回復藥'}
+ var cd=c.ctx==='dg'?dropCards(BT.foes):[];if(cd.length)drop+='，掉落了'+cd.map(function(x){return x+'的卡片'}).join('、');
  var gain='經驗 +'+xp+'、納爾 +'+pts+drop+(ups.length?'　⬆ '+ups.join('、'):''),msg='戰勝！'+gain;
  if(c.ctx==='dg'){var r=R();r.pts+=pts;r.xp+=xp;if(drop)addItem('potion');Object.keys(k).forEach(function(n){r.kills[n]=(r.kills[n]||0)+k[n]});
   if(c.type==='nest'){G.taken[G.f+':'+c.id]=1;r.nest=(r.nest||0)+1;msg+='。魔物房清空了，在角落找到：'+loot(true)}
   else G.slain[G.f+':'+c.id]=1;
   if(c.type==='boss'){G.guard[G.f]=true;delete G.slain[G.f+':'+c.id];if(G.bound.indexOf(G.f)<0)G.bound.push(G.f);CUR[fd(G.f).boss.y][fd(G.f).boss.x]='>';r.boss.push(c.foes[0]);r.bound.push(FL[G.f].n);
    msg+='。首領倒下了，對面的門打開，露出通往下一層的黑牆。';
-   if(Math.random()<.25){var ex=lvOf(G.f)*40;G.pts+=ex;r.pts+=ex;msg+='房間角落散著前一支隊伍留下的裝備，換得 '+ex+' 納爾。'}}
+   if(Math.random()<.25){if(Math.random()<D.GEAR_KEEP){var lg=newGear(pick(['w','a','x']),D.GEAR_LEFT_LV);lg.by='前一支隊伍';G.bag.push(lg);r.items['遺留的'+lg.n]=1;msg+='房間角落留著前一支隊伍的裝備：撿到'+lg.n+gearSlotTxt(lg)+'。'}else{var ex=lvOf(G.f)*40;G.pts+=ex;r.pts+=ex;msg+='房間角落散著前一支隊伍留下的裝備，換得 '+ex+' 納爾。'}}}
   setTimeout(function(){finishBt();say(msg)},900)}
  else{var txt=surfaceReport('勝利','獎勵：'+gain);setTimeout(function(){finishBt();sendOut(txt)},900)}}
 function fled(){BT.over='fled';sync();var c=BT.cfg;
@@ -561,6 +571,76 @@ function upgrade(a){if(G.in||BT||G.loc!==D.SMITH){toast('要在殘火工坊才�
  var c=upCost(k,n);if(G.pts<c){toast('納爾不足');return}
  G.pts-=c;t[key]=n+1;if(i<0&&k==='d'){}
  note('強化：'+(i<0?(G.name||'你'):t.name)+(k==='a'?'攻擊':'防禦')+' Lv.'+(n+1));persist();render()}
+
+// ===== M3-4 卡片、裝備、打造、融合 =====
+function gearOf(u){if(u===G)return G.gear||(G.gear={});return u.gear||(u.gear={})}
+function cardEff(c,k){var C=D.CARD[c];if(!C)return null;return(k==='w'?C.w:C.a)||null}
+function cardFx(u){var o={},gs=u.gear||(u===G?G.gear:null)||{};['w','a','x'].forEach(function(k){var g=gs[k];if(!g)return;if(k==='w'&&u===G&&bpv('weapon'))return;
+  (g.sk||[]).forEach(function(c){var e=cardEff(c.c,k);if(!e)return;var v=D.CARD_FX[e[0]][c.up?1:0];if(!(o[e[0]]>=v))o[e[0]]=v})});return o}
+function skName(c,k){var e=cardEff(c.c,k);return e?(c.up&&e[2]?e[2]:e[1]):'?'}
+function gearSlotTxt(g){return bpv('appraise')?'（空槽 '+(g.slot-g.sk.length)+'）':'（空槽 ？）'}
+function gearLine(g){if(!g)return'—';return esc(g.n)+(g.sk.length?'〔'+g.sk.map(function(c){return skName(c,g.k)}).join('、')+'〕':'')+gearSlotTxt(g)}
+function newGear(k,lv){var B=D.GEAR[k],r=D.SLOT_ROLL(lv),n=0,x=Math.random();if(x>=r.p0){var y=(x-r.p0)/(1-r.p0);n=y<r.w[0]?1:y<r.w[0]+r.w[1]?2:3}
+ G.gid=(G.gid|0)+1;return{id:G.gid,k:k,n:pick(B.base),slot:n,sk:[]}}
+function smithLv(who){if(who==='me')return G.jobs.smith?G.jobs.smith.lv:0;var p=person('葛蕾妲');return p&&p.jobs.smith?p.jobs.smith.lv:0}
+function craftCost(k){return Math.round(D.GEAR[k].c*(partyHas('merchant')?.9:1))}
+function canFuse(){return !!person('葛蕾妲')||hasJob(G,'smith')}
+function ownerKey(u){return u===G?'@':u.name}
+function unitBy(key){return key==='@'?G:person(key)}
+function allOwners(){return[G].concat(G.roster.filter(function(r){return r.state!=='dead'}))}
+function findGear(id){id=+id;var bi=G.bag.findIndex(function(g){return g.id===id});if(bi>=0)return{g:G.bag[bi],bag:bi};
+ var hit=null;allOwners().forEach(function(u){var gs=gearOf(u);['w','a','x'].forEach(function(k){if(gs[k]&&gs[k].id===id)hit={g:gs[k],u:u,k:k}})});return hit}
+function dropGear(h){if(h.bag!=null)G.bag.splice(h.bag,1);else gearOf(h.u)[h.k]=null}
+function dropCards(foes){var got=[];foes.forEach(function(f){var sp=BOSS[f.name]?BOSS[f.name].base:f.name;if(!D.CARD[sp])return;
+  if(Math.random()<(f.boss?D.CARD_RATE.boss:D.CARD_RATE.mon)){G.cards[sp]=(G.cards[sp]|0)+1;got.push(sp);R().cards.push(sp+'的卡片')}});return got}
+function craft(a){if(G.in||BT||G.loc!==D.SMITH){toast('要在殘火工坊才能打造');return}
+ var p=String(a).split(':'),k=p[0],who=p[1],B=D.GEAR[k];if(!B)return;if(who==='g'&&!person('葛蕾妲'))return;
+ var c=craftCost(k);if(G.pts<c){toast('納爾不夠');return}G.pts-=c;jcAdd('spent',c);
+ var g=newGear(k,smithLv(who==='me'?'me':'g'));g.by=who==='me'?(G.name||'你'):'葛蕾妲';G.bag.push(g);var got=[];
+ if(who==='me'){jcAdd('craft');got=grantJobs()}
+ note('打造：'+g.by+'做了'+g.n);toast('打造完成：'+g.n+gearSlotTxt(g));persist();render()}
+function equip(key,id){if(BT){toast('戰鬥中不能換裝備');return}var u=unitBy(key),h=findGear(id);if(!u||!h||h.bag==null)return;var g=h.g,gs=gearOf(u);
+ if(g.k==='w'&&u===G&&bpv('weapon')){toast('異界之劍佔著你的武器欄');return}
+ G.bag.splice(h.bag,1);if(gs[g.k])G.bag.push(gs[g.k]);gs[g.k]=g;persist();gearMenu(key);render()}
+function unequip(key,k){if(BT)return;var u=unitBy(key),gs=u?gearOf(u):null;if(!gs||!gs[k])return;G.bag.push(gs[k]);gs[k]=null;persist();gearMenu(key);render()}
+function subBreak(d){var u=d.ref,gs=gearOf(u),hit=null;['a','x'].forEach(function(k){var g=gs[k];if(!hit&&g&&g.sk.some(function(c){return cardEff(c.c,k)&&cardEff(c.c,k)[0]==='sub'}))hit=k});
+ if(!hit){d.eq.sub=0;return}var g=gs[hit];gs[hit]=null;d.eq=cardFx(u);blog(nm(d)+' 的'+g.n+'碎裂了，替'+(d.side==='p'?'你':'她')+'擋下致命的一擊！');R().broke.push(uname(u)+'的'+g.n)}
+function defMod(a,d,elem){if(d.side==='e'||!d.eq||a.side!=='e')return 1;var m=1,E=d.eq;
+ if(E.decay){d.hitBy=d.hitBy||{};var n=d.hitBy[a.id]|0;m*=1-Math.min(.5,n*E.decay);d.hitBy[a.id]=n+1}
+ if(elem==='火'&&E.fireRes)m*=1-E.fireRes;if(elem==='水'&&E.waterRes)m*=1-E.waterRes;return m}
+function onHitFx(a,d,out,E){if(E.hpd&&a.hp>0&&a.hp<a.max){var h=Math.max(1,Math.round(out*E.hpd));a.hp=Math.min(a.max,a.hp+h);blog(nm(a)+' 的武器吸收了 '+h+' 生命')}
+ if(E.mpd&&a.mp<a.mmp){a.mp=Math.min(a.mmp,a.mp+Math.max(1,Math.round(out*E.mpd)))}
+ if(d.hp<=0)return;
+ if(E.stoneHit)tryFx(d,{k:'stone',p:E.stoneHit},a);if(d.hp>0&&E.poisonHit)tryFx(d,{k:'poison',p:E.poisonHit},a);if(d.hp>0&&E.sleepHit&&!d.fx.stone)tryFx(d,{k:'sleep',p:E.sleepHit},a);
+ if(E.delay&&d.chant&&Math.random()<D.CHANT_HIT){if(E.delay>=2){d.chant=null;d.stall=0;blog(nm(d)+' 的詠唱被打斷了！')}else if(!d.stall){d.stall=1;blog(nm(d)+' 的詠唱被打亂，慢了一拍')}}}
+function fuse(id,card,up){if(G.in||BT||G.loc!==D.SMITH){toast('要在殘火工坊才能融合');return}if(!canFuse()){toast('需要鍛冶師（葛蕾妲，或啟用鍛冶師職業的你）');return}
+ var h=findGear(id);if(!h)return;var g=h.g,eff=cardEff(card,g.k);if(!eff){toast('這張卡片不能融進'+D.GEAR[g.k].n);return}
+ if(!(G.cards[card]>0)||(up&&(card===D.UPCARD||!(G.cards[D.UPCARD]>0))))return;if(up&&!eff[2])up=0;
+ G.cards[card]--;if(up)G.cards[D.UPCARD]--;
+ var ok=g.slot-g.sk.length>0,msg;
+ if(ok){g.sk.push({c:card,up:up?1:0});msg='融合成功！'+g.n+'得到了「'+skName(g.sk[g.sk.length-1],g.k)+'」。';note('融合成功：'+g.n+'＋'+card+'卡')}
+ else{dropGear(h);msg='融合失敗……'+g.n+'在火光裡碎成了素材'+(g.sk.length?'，原本的'+g.sk.map(function(c){return skName(c,g.k)}).join('、')+'也一起消失了':'')+'。';note('融合失敗：'+g.n+'毀了')}
+ persist();modal('<h3>'+(ok?'✨ 融合成功':'💥 融合失敗')+'</h3><div class="mut">'+esc(msg)+'</div><button class="btn" data-m="close">關閉</button>');render()}
+function smithTop(){var h='',gd=person('葛蕾妲');h+='<h3>殘火工坊・打造</h3><div class="mut">做出來的裝備有 0～3 個空技能槽，越熟練的鍛冶師越容易做出空槽'+(bpv('appraise')?'。':'；你沒有鑑定，看不到幾個。')+'自己動手第一次完成，就會取得鍛冶師職業。</div><div class="card">';
+ ['w','a','x'].forEach(function(k){var c=craftCost(k);h+='<div class="shop-item"><div class="nm">'+D.GEAR[k].n+'<small>'+(k==='x'?'便宜，常拿來融替身':'')+'</small></div><span class="price">'+c+'</span>'+(gd?'<button class="btn" data-m="craft" data-a="'+k+':g" '+(G.pts>=c?'':'disabled')+'>葛蕾妲打</button>':'')+'<button class="btn" data-m="craft" data-a="'+k+':me" '+(G.pts>=c?'':'disabled')+'>自己打</button></div>'});
+ h+='</div><div class="mut">鍛冶師等級：'+(gd?'葛蕾妲 Lv.'+smithLv('g')+'　':'')+'你 '+(G.jobs.smith?'Lv.'+smithLv('me'):'（還沒有鍛冶師職業）')+'</div>';
+ h+='<h3>殘火工坊・卡片融合</h3><div class="card">'+cardList()+'</div><button class="btn amb wide" data-m="fz0" '+(canFuse()?'':'disabled')+'>選裝備和卡片來融合</button>'+(canFuse()?'':'<div class="mut">需要鍛冶師：葛蕾妲在隊上，或你啟用鍛冶師職業。</div>');return h}
+function cardList(){var ks=Object.keys(G.cards||{}).filter(function(k){return G.cards[k]>0});if(!ks.length)return'<div class="mut">還沒有魔物卡片。打倒魔物時有小機率掉落（首領機率較高）。</div>';
+ return ks.map(function(k){var C=D.CARD[k],t=C.up?'強化卡：和別的卡一起融，效果升一級':[C.w?'武器：'+C.w[1]:'',C.a?'防具／飾品：'+C.a[1]:''].filter(Boolean).join('｜');return'<div class="row"><span>'+esc(k)+'的卡片 ×'+G.cards[k]+'</span><span class="mut">'+t+'</span></div>'}).join('')}
+function gearMenu(key){var u=unitBy(key);if(!u)return;var gs=gearOf(u),lock=BT?' disabled':'',h='<h3>🛡 '+esc(uname(u))+' 的裝備</h3>';
+ if(!bpv('appraise'))h+='<div class="mut">沒有「鑑定」看不到空技能槽，只會顯示「？」。</div>';
+ ['w','a','x'].forEach(function(k){var g=gs[k],sw=k==='w'&&u===G&&bpv('weapon');h+='<div class="row"><span>'+D.GEAR[k].n+'</span><span>'+(sw?'異界之劍'+(g?'（'+esc(g.n)+'的技能不生效）':''):gearLine(g))+'</span></div>'+(g?'<button class="btn sm" data-m="unq" data-a="'+esc(key)+':'+k+'"'+lock+'>卸下'+esc(g.n)+'</button>':'')});
+ if(G.bag.length){h+='<h4>背包裡的裝備</h4>';G.bag.forEach(function(g){h+='<div class="row"><span>'+D.GEAR[g.k].n+'｜'+gearLine(g)+'</span><button class="btn sm" data-m="eqp" data-a="'+esc(key)+':'+g.id+'"'+lock+'>裝上</button></div>'})}
+ else h+='<div class="mut">背包裡沒有其他裝備。可以在殘火工坊打造。</div>';
+ modal(h+'<button class="btn" data-m="close">關閉</button>')}
+function allGear(){var o=[];allOwners().forEach(function(u){var gs=gearOf(u);['w','a','x'].forEach(function(k){if(gs[k])o.push({g:gs[k],who:uname(u)})})});G.bag.forEach(function(g){o.push({g:g,who:'背包'})});return o}
+function fuseMenu(){var h='<h3>🔥 卡片融合</h3><div class="mut">'+(bpv('appraise')?'鑑定看得到空槽：有空槽必定成功。':'⚠ 你看不到空技能槽。沒有空槽硬融會失敗：裝備分解，原有技能一起消失，卡片也沒了。')+'</div>',list=allGear();
+ if(!list.length)return modal(h+'<div class="mut">沒有裝備可以融合，先打造一件。</div><button class="btn" data-m="close">關閉</button>');
+ h+='<h4>選一件裝備</h4>'+list.map(function(o){return'<button class="btn wide" data-m="fz1" data-a="'+o.g.id+'">'+D.GEAR[o.g.k].n+'｜'+gearLine(o.g)+'｜'+esc(o.who)+'</button>'}).join('');modal(h+'<button class="btn" data-m="close">取消</button>')}
+function fuseMenu2(id){var hh=findGear(id);if(!hh)return;var g=hh.g,h='<h3>🔥 融進'+esc(g.n)+'</h3><div class="mut">'+gearLine(g)+'</div><h4>選一張卡片</h4>',any=0,upc=G.cards[D.UPCARD]|0;
+ Object.keys(G.cards).forEach(function(c){if(!(G.cards[c]>0)||c===D.UPCARD)return;var e=cardEff(c,g.k);if(!e)return;any=1;
+  h+='<div class="row"><span>'+esc(c)+'的卡片 ×'+G.cards[c]+'</span><span><button class="btn sm" data-m="fz2" data-a="'+g.id+':'+esc(c)+':0">'+e[1]+'</button>'+(e[2]&&upc?'<button class="btn sm amb" data-m="fz2" data-a="'+g.id+':'+esc(c)+':1">＋強化卡→'+e[2]+'</button>':'')+'</span></div>'});
+ if(!any)h+='<div class="mut">沒有能融進'+D.GEAR[g.k].n+'的卡片。</div>';modal(h+'<button class="btn" data-m="fz0">換一件</button><button class="btn" data-m="close">取消</button>')}
 function apply(ev){var t=ev&&ev.type;
  switch(t){
  case'points':{var n=clamp(parseInt(ev.n,10)||0,-300,300);G.pts=Math.max(0,G.pts+n);return(n>=0?'+':'')+n+' 納爾'}
@@ -590,7 +670,7 @@ function ingest(text){if(!G.started)return{status:'nosave',msg:'探索手帳尚�
 
 // ===== 與載入器溝通 =====
 function post(m){if(P)try{P.postMessage(Object.assign({lt:1},m),'*')}catch(e){}}
-function compact(){var o={'位置':G.in?'迷宮：'+FL[G.f].n:LOC[G.loc],'等級':G.lv,'生命':G.hp+'/'+mhp(),'MP':G.mp+'/'+mmp(),'站位':rowOf(G)==='f'?'前衛':'後衛','職業':G.active.map(function(j){return JOB[j].n+' Lv.'+G.jobs[j].lv}).join('、'),'納爾':G.pts,'攻擊強化':(G.ua|0),'防禦強化':(G.ud|0)};
+function compact(){var o={'位置':G.in?'迷宮：'+FL[G.f].n:LOC[G.loc],'等級':G.lv,'生命':G.hp+'/'+mhp(),'MP':G.mp+'/'+mmp(),'站位':rowOf(G)==='f'?'前衛':'後衛','職業':G.active.map(function(j){return JOB[j].n+' Lv.'+G.jobs[j].lv}).join('、'),'納爾':G.pts,'攻擊強化':(G.ua|0),'防禦強化':(G.ud|0),'卡片':Object.keys(G.cards||{}).filter(function(k){return G.cards[k]>0}).map(function(k){return k+'×'+G.cards[k]}).join('、')||'無'};
  var it={};Object.keys(ITEM).forEach(function(k){if(G.items[k])it[ITEM[k].n]=G.items[k]});if(Object.keys(it).length)o['道具']=it;
  o['隊伍']=partyList().map(function(p){var s=st(p),t=tplOf(p);return{'名':p.name,'職業':JOB[p.job].n+' Lv.'+p.jobs[p.job].lv,'等級':p.lv,'站位':rowOf(p)==='f'?'前衛':'後衛','生命':p.hp+'/'+s.hp,'契約':BOND[p.bond|0]}});
  var wait=G.roster.filter(function(r){return G.party.indexOf(r.name)<0});if(wait.length)o['待命同伴']=wait.map(function(p){return p.name});
@@ -670,7 +750,8 @@ function storySay(text,free){text=(text||'').trim();if(!text)return;if(ST.busy){
 function memberRow(u){var me=u===G,s=st(u),t=tplOf(u),r=rowOf(u),key=me?'@':u.name,lock=(G.in||BT)?' disabled':'';t={job:jobLabel(u)};
  return'<div class="ally">'+avatarHtml({name:uname(u)})+'<div style="flex:1"><b>'+esc(uname(u))+'</b><span class="tag">'+esc(t.job)+'</span><span class="tag">Lv.'+u.lv+'</span>'+(me?'':'<span class="tag">'+BOND[u.bond|0]+'</span>')+
   '<div class="mut">HP '+u.hp+'/'+s.hp+'｜MP '+u.mp+'/'+s.mp+'｜攻 '+(s.wpn+s.str)+'｜防 '+s.def+'｜敏 '+s.agi+'</div>'+
-  '<button class="btn sm'+(r==='f'?' amb':'')+'" data-act="row" data-arg="'+esc(key)+':f">前衛</button><button class="btn sm'+(r==='b'?' amb':'')+'" data-act="row" data-arg="'+esc(key)+':b">後衛</button>'+
+  '<div class="mut">'+['w','a','x'].map(function(k){var g=gearOf(u)[k];return D.GEAR[k].n+'：'+(k==='w'&&me&&bpv('weapon')?'異界之劍':(g?esc(g.n)+(g.sk.length?'〔'+g.sk.map(function(c){return skName(c,k)}).join('、')+'〕':''):'—'))}).join('｜')+'</div>'+
+  '<button class="btn sm" data-m="gear" data-a="'+esc(key)+'">裝備</button><button class="btn sm'+(r==='f'?' amb':'')+'" data-act="row" data-arg="'+esc(key)+':f">前衛</button><button class="btn sm'+(r==='b'?' amb':'')+'" data-act="row" data-arg="'+esc(key)+':b">後衛</button>'+
   (me?'':'<button class="btn sm" data-act="cjob" data-arg="'+esc(u.name)+'">職業</button><button class="btn sm" data-act="leave" data-arg="'+esc(u.name)+'"'+lock+'>離隊待命</button>')+'</div></div>'}
 function waitRow(p){var s=st(p),t={job:jobLabel(p)};return'<div class="ally">'+avatarHtml(p)+'<div style="flex:1"><b>'+esc(p.name)+'</b><span class="tag">'+esc(t.job)+'</span><span class="tag">Lv.'+p.lv+'</span><div class="mut">HP '+p.hp+'/'+s.hp+'｜MP '+p.mp+'/'+s.mp+'</div><button class="btn sm" data-act="join" data-arg="'+esc(p.name)+'"'+((G.in||BT||G.party.length>=D.PARTY_MAX)?' disabled':'')+'>編入隊伍</button></div></div>'}
 function statHtml(){var h='',s=st(G);
@@ -687,13 +768,14 @@ function statHtml(){var h='',s=st(G);
  h+='<h3>技能（來自啟用中的職業）</h3><div class="card">'+(unitSkills(G).map(function(k){var s2=SK[k];return'<div class="row"><span>'+s2.n+'（MP '+s2.mp+'）</span><span>'+(s2.d||'')+'</span></div>'}).join('')||'<div class="mut">還沒有技能。</div>')+'</div>';
  h+='<h3>隊伍（'+(G.party.length+1)+'/'+(D.PARTY_MAX+1)+'）</h3><div class="mut">前衛、後衛各最多 '+D.ROW_MAX+' 人。近戰的敵人只打得到前衛；站後衛用近戰武器攻擊，傷害只有六成。</div><div class="card">'+members().map(memberRow).join('')+'</div>';
  var others=G.roster.filter(function(r){return G.party.indexOf(r.name)<0});if(others.length)h+='<h3>待命的同伴</h3><div class="card">'+others.map(waitRow).join('')+'</div>';
+ h+='<h3>魔物卡片</h3><div class="card">'+cardList()+'</div>';
  h+='<h3>迷宮進度</h3><div class="card">'+Object.keys(DG).map(function(k){var fs=dgFloors(k),n=fs.filter(function(f){return G.guard[f]}).length;return'<div class="row"><span>'+DG[k].n+'</span><span>已打倒首領 '+n+' / '+fs.length+' 層</span></div>'}).join('')+'</div>';
  return h}
 function shopHtml(){if(G.in)return'<div class="card mut">你在迷宮裡，商店只能在地面使用。</div>';var h='';
  if(SHOPS.indexOf(G.loc)>=0){h+='<h3>'+LOC[G.loc]+'・補給品</h3><div class="card">'+Object.keys(ITEM).map(function(k){return shopRow(ITEM[k].n+'（持有 '+(G.items[k]||0)+'）',ITEM[k].note,price(k),k)}).join('')+'</div>'+(partyHas('merchant')?'<div class="mut">隊伍裡有商人，全部打九折。</div>':'')+'<div class="mut">買了什麼，AI 會在你下次說話時知道。</div>'}
- else if(G.loc===D.SMITH){h+='<h3>殘火工坊・強化</h3><div class="mut">花納爾強化武器與護具。每次攻擊 +3 傷害、防禦 +1 減傷，每項最高 Lv.'+UPMAX+'。</div>';
+ else if(G.loc===D.SMITH){h+=smithTop();h+='<h3>殘火工坊・強化</h3><div class="mut">花納爾強化武器與護具。每次攻擊 +3 傷害、防禦 +1 減傷，每項最高 Lv.'+UPMAX+'。</div>';
   h+='<div class="card">'+upRow(-1)+G.roster.map(function(r,i){return r.state==='dead'?'':upRow(i)}).join('')+'</div>'}
- else h+='<div class="card mut">這裡沒有商店。補給品在「'+LOC.hguild+'」或「'+LOC.pmarket+'」，裝備強化在「'+LOC.smith+'」。</div>';
+ else h+='<div class="card mut">這裡沒有商店。補給品在「'+LOC.hguild+'」或「'+LOC.pmarket+'」，裝備強化、打造與卡片融合在「'+LOC.smith+'」。</div>';
  return h}
 function upRow(i){var t=upTarget(i),nm=i<0?(G.name||'你'):t.name,a=t.ua|0,d=t.ud|0,h='<div style="padding:6px 0;border-top:1px solid var(--line)"><b>'+esc(nm)+'</b>'+'<span class="tag">'+esc(jobLabel(t))+'</span>'+'<div class="mut">攻擊 Lv.'+a+'/'+UPMAX+'　防禦 Lv.'+d+'/'+UPMAX+'</div><div class="btns">';
  h+=a>=UPMAX?'<button class="btn" disabled>攻擊已滿</button>':'<button class="btn" data-m="upg" data-a="'+i+':a" '+(G.pts>=upCost('a',a)?'':'disabled')+'>強化攻擊 '+upCost('a',a)+'</button>';
@@ -814,7 +896,7 @@ var ACT={
  reset:function(){modal('<div data-lock><h3>確定要重新開始？</h3><div class="mut">這台裝置上的進度會全部清除。</div><div class="btns"><button class="btn red" data-act="doReset">清除</button><button class="btn" data-m="close">取消</button></div></div>')},
  doReset:function(){G=fresh();BT=null;CUR=null;FD={};DL=[];closeModal();persist();TAB='story';DGMODE=null;render()},
  tourNext:function(i){showTour(+i)},tourEnd:function(){G.tourDone=true;persist();closeModal()}};
-var TOUR=[['📒 探索手帳','這是你的手帳。上方隨時顯示生命、納爾、等級和所在位置。數值都由手帳記錄，AI 不會改。'],['地面：劇情','在「劇情」頁和 AI 對話，用下方按鈕前往各個地點。探索者公會與商人公會可以買補給，殘火工坊可以強化攻擊與防禦。'],['迷宮：自己走','走到迷宮入口按「進入迷宮」，就會進入第一人稱的迷宮，這期間不會和 AI 對話。走到魔物身上就開打。每層起點的黑牆可以休息或回地面。'],['樓層與首領','每一層都有首領房。打倒首領後，通往下一層的路才會打開，之後也能從入口直接選那一層。魔物的等級等於樓層數。'],['戰鬥','回合選單：攻擊、技能、防禦、道具、逃跑。所有人依敏捷輪流行動，同伴會自己判斷要做什麼。技能耗 MP，MP 只有在入口小房間休息或回地面時才會回復。首領戰時門會關上，逃不掉。'],['獎勵點數與職業','你帶著 99 點獎勵點數來到這個世界，按上方的「🎲」或狀態頁就能分配：鑑定、職業設定、多開職業欄、經驗倍率、異界之劍、Warp……全部搶同一池點數，在地面可以隨時重配。第一職業每升一級，點數多 1 點。職業靠特定行動取得，條件寫在狀態頁。'],['隊伍與站位','最多六人，前衛、後衛各三人，在「狀態」頁調整。近戰的敵人只打得到前衛，會詠唱或遠程的敵人才打得到後衛。全隊倒下不會結束遊戲，但會被拖回地面並損失三成納爾。'],['離開迷宮','回地面時，這趟的探索紀錄會一次送給 AI，由它接寫回到地面的場面。若全隊覆沒，本局結束。']];
+var TOUR=[['📒 探索手帳','這是你的手帳。上方隨時顯示生命、納爾、等級和所在位置。數值都由手帳記錄，AI 不會改。'],['地面：劇情','在「劇情」頁和 AI 對話，用下方按鈕前往各個地點。探索者公會與商人公會可以買補給，殘火工坊可以強化攻擊與防禦、打造裝備、把魔物卡片融進裝備。'],['迷宮：自己走','走到迷宮入口按「進入迷宮」，就會進入第一人稱的迷宮，這期間不會和 AI 對話。走到魔物身上就開打。每層起點的黑牆可以休息或回地面。'],['樓層與首領','每一層都有首領房。打倒首領後，通往下一層的路才會打開，之後也能從入口直接選那一層。魔物的等級等於樓層數。'],['戰鬥','回合選單：攻擊、技能、防禦、道具、逃跑。所有人依敏捷輪流行動，同伴會自己判斷要做什麼。技能耗 MP，MP 只有在入口小房間休息或回地面時才會回復。首領戰時門會關上，逃不掉。'],['獎勵點數與職業','你帶著 99 點獎勵點數來到這個世界，按上方的「🎲」或狀態頁就能分配：鑑定、職業設定、多開職業欄、經驗倍率、異界之劍、Warp……全部搶同一池點數，在地面可以隨時重配。第一職業每升一級，點數多 1 點。職業靠特定行動取得，條件寫在狀態頁。'],['隊伍與站位','最多六人，前衛、後衛各三人，在「狀態」頁調整。近戰的敵人只打得到前衛，會詠唱或遠程的敵人才打得到後衛。全隊倒下不會結束遊戲，但會被拖回地面並損失三成納爾。'],['離開迷宮','回地面時，這趟的探索紀錄會一次送給 AI，由它接寫回到地面的場面。若全隊覆沒，本局結束。']];
 function showTour(i){i=i||0;var t=TOUR[i];modal('<div data-lock><h4>'+t[0]+'（'+(i+1)+'/'+TOUR.length+'）</h4><div>'+t[1]+'</div><div class="btns">'+(i<TOUR.length-1?'<button class="btn amb" data-act="tourNext" data-arg="'+(i+1)+'">下一步</button><button class="btn" data-act="tourEnd">略過</button>':'<button class="btn amb" data-act="tourEnd">開始</button>')+'</div></div>')}
 
 // ===== 精靈與第一人稱畫面 =====
@@ -888,7 +970,7 @@ render();post({t:'hello'});arm();if(!G.started)post({t:'hint',s:'先啟用探索
 if(G.started&&!G.tourDone)showTour();
 requestAnimationFrame(frame);
 window.LTP={ingest:ingest,state:function(){return G},ver:VER};
-window.__t={sf:startFloors,stat:enemyStat,ui:function(k){TAB=k;DGMODE=null;render();return $('view').innerHTML+$('sbar').innerHTML},ask:function(){ACT.enterAsk();return $('mbox').innerHTML},spring:function(){springMenu();return $('mbox').innerHTML},modalHtml:function(){return $('mbox').innerHTML},up:upgrade,buy:buy,bpChange:bpChange,bpPreset:bpPreset,bpTotal:bpTotal,bpLeft:bpLeft,bpSpent:bpSpent,grantJobs:grantJobs,jobAct:jobAct,warpOut:warpOut,walkHome:walkHome,price:price,jobNeed:jobNeed,healP:healPlayer,setCompJob:setCompJob,unitSkills:unitSkills,warpAsk:warpAsk,join:joinParty,add:addComp,setRow:setRow,st:st,members:members,act2:function(k,a){return ACT[k](a)},face:function(t){G.turn=t;turn=t;tang=ang=-Math.PI/2+t*Math.PI/2},put:function(x,y){G.x=x;G.y=y;px=tx=x+.5;py=ty=y+.5},FL:FL,G:function(){return G},cmd:cmd,BT:function(){return BT},enter:enterDungeon,exit:exitDungeon,ef:enterFloor,fd:fd,startBattle:startBattle,fast:function(){window.__fast=1},summary:summary,ingest:ingest,act:act,compact:compact,tail:tailFor,storySay:storySay,sp:storyPush,sbar:sbarHtml,CUR:function(){return CUR}};
+window.__t={craft:craft,fuse:fuse,equip:equip,unequip:unequip,cardFx:cardFx,newGear:newGear,dropCards:dropCards,findGear:findGear,gearMenu:gearMenu,fuseMenu2:fuseMenu2,fixSave:fixSave,sf:startFloors,stat:enemyStat,ui:function(k){TAB=k;DGMODE=null;render();return $('view').innerHTML+$('sbar').innerHTML},ask:function(){ACT.enterAsk();return $('mbox').innerHTML},spring:function(){springMenu();return $('mbox').innerHTML},modalHtml:function(){return $('mbox').innerHTML},up:upgrade,buy:buy,bpChange:bpChange,bpPreset:bpPreset,bpTotal:bpTotal,bpLeft:bpLeft,bpSpent:bpSpent,grantJobs:grantJobs,jobAct:jobAct,warpOut:warpOut,walkHome:walkHome,price:price,jobNeed:jobNeed,healP:healPlayer,setCompJob:setCompJob,unitSkills:unitSkills,warpAsk:warpAsk,join:joinParty,add:addComp,setRow:setRow,st:st,members:members,act2:function(k,a){return ACT[k](a)},face:function(t){G.turn=t;turn=t;tang=ang=-Math.PI/2+t*Math.PI/2},put:function(x,y){G.x=x;G.y=y;px=tx=x+.5;py=ty=y+.5},FL:FL,G:function(){return G},cmd:cmd,BT:function(){return BT},enter:enterDungeon,exit:exitDungeon,ef:enterFloor,fd:fd,startBattle:startBattle,fast:function(){window.__fast=1},summary:summary,ingest:ingest,act:act,compact:compact,tail:tailFor,storySay:storySay,sp:storyPush,sbar:sbarHtml,CUR:function(){return CUR}};
 })();
 </script>
 </body>
