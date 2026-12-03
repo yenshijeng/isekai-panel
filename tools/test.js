@@ -482,6 +482,9 @@ console.log('5 個分頁 × 8 個地點、入口選層、入口小房間：已�
     T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'points', n: 24, why: 'x' }, { type: 'hp', n: -29, why: 'y' }, { type: 'npc', name: '測試甲', who: 'a', where: 'b' }] }));
     ok(gg.hp === 71 && gg.pts === p0 && !gg.postRes, '戰鬥結果後的重複扣血、重複納爾應略過');
     T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'hp', n: -5, why: 'z' }] })); ok(gg.hp === 66, '之後的扣血照常'); }
+  { const gg = T.G(); gg.loc = 'smith'; T.act2('goLoc', 'hguild'); sandbox.__t && 0;
+    T.sp({ id: 'm4c', blocks: [{ k: 'st', t: '第 1 天｜黃昏｜灰榆鎮・殘火工坊｜晴' }], raw: '' }); ok(gg.loc === 'hguild', '玩家按地點後，下一則回覆的時空列不該把位置改回去');
+    T.sp({ id: 'm4d', blocks: [{ k: 'st', t: '第 1 天｜夜｜灰榆鎮・旅館｜晴' }], raw: '' }); ok(gg.loc === 'inn', '再下一則照常用時空列'); }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();

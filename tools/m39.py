@@ -74,3 +74,14 @@ open(dst,'w',encoding='utf-8').write(s)
 s=open(dst,encoding='utf-8').read()
 s=s.replace("先取得據點並蓋她的個人房","先取得據點並蓋個人房")
 open(dst,'w',encoding='utf-8').write(s)
+s=open(dst,encoding='utf-8').read()
+def rep4(a,b):
+    global s
+    assert s.count(a)==1,('anchor',a[:60],s.count(a))
+    s=s.replace(a,b)
+# 玩家在手帳按地點：下一則 AI 回覆不再用時空列改位置（AI 常從出發地寫起），並立刻重畫
+rep4("goLoc:function(k){if(ST.busy||!LOC[k])return;G.loc=k;persist();storySay('我前往'+LOC[k]+'。')},",
+     "goLoc:function(k){if(ST.busy||!LOC[k])return;G.loc=k;G.pmove=k;persist();storySay('我前往'+LOC[k]+'。');render()},")
+rep4("hasGo=/\"type\"\\s*:\\s*\"go\"/.test(String(d.raw||''));",
+     "hasGo=/\"type\"\\s*:\\s*\"go\"/.test(String(d.raw||''))||!!G.pmove;G.pmove=null;")
+open(dst,'w',encoding='utf-8').write(s)

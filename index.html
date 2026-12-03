@@ -1130,7 +1130,7 @@ function sbarHtml(){if(BT)return'<div class="mut">戰鬥中：打完後結果會
  return lo+en+'<div class="s-bar"><textarea id="s-in" placeholder="寫下你想做的事、想說的話…（Shift+Enter 送出）">'+esc(STdraft)+'</textarea><button class="btn amb" data-act="storySend"'+(ST.busy?' disabled':'')+'>送出</button></div>'}
 function bindStory(){var t=$('s-in');if(t){t.oninput=function(){STdraft=t.value};t.onkeydown=function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey||e.shiftKey)&&!e.isComposing){e.preventDefault();ACT.storySend()}}}}
 function storyPush(d){grabStory(d);ST.blocks=(d.blocks||[]).map(function(b){if(b.k!=='btn')return b;var t=String(b.t||'').split('\n')[0].replace(/[<>]/g,'').trim().slice(0,40),s2=String(b.s||'').trim();if(!s2||s2.length>120||/[<>]|hc-|title=|bg=/.test(s2))s2=t;return{k:'btn',t:t,s:s2}}).filter(function(b){return b.k!=='btn'||b.t});ST.id=d.id;ST.busy=!!d.busy;
- if(!d.busy&&G.started&&!G.in&&!BT&&G.ls!==d.id){var st0=null,hasGo=/"type"\s*:\s*"go"/.test(String(d.raw||''));ST.blocks.forEach(function(b){if(!st0&&b.k==='st')st0=b});
+ if(!d.busy&&G.started&&!G.in&&!BT&&G.ls!==d.id){var st0=null,hasGo=/"type"\s*:\s*"go"/.test(String(d.raw||''))||!!G.pmove;G.pmove=null;ST.blocks.forEach(function(b){if(!st0&&b.k==='st')st0=b});
   if(st0&&!hasGo){var AL=D.LOC_ALIAS,hit=null,hl=0;
    String(st0.t).split(/[｜|]/).forEach(function(p){p=p.trim();Object.keys(AL).forEach(function(k){AL[k].forEach(function(a){if(p.indexOf(a)>=0&&a.length>hl){hit=k;hl=a.length}})})});
    if(hit&&hit!==G.loc){G.loc=hit;var m0='前往'+LOC[hit];if(ST.evs.indexOf(m0)<0)ST.evs.push(m0)}}
@@ -1276,7 +1276,7 @@ var ACT={
  bp:function(){bpMenu()},warpAsk:function(){warpAsk()},
  job:function(a){var p=String(a).split(':');jobAct(p[0],p[1])},cjob:function(n){compJobMenu(n)},
  start:function(){var nm=($('su-name').value||'').trim();if(!nm){toast('請填你的名字');return}G.name=nm;G.started=true;(D.START_PARTY||[]).forEach(joinParty);persist();post({t:'hint',s:''});TAB='story';render();showTour()},
- goLoc:function(k){if(ST.busy||!LOC[k])return;G.loc=k;persist();storySay('我前往'+LOC[k]+'。')},
+ goLoc:function(k){if(ST.busy||!LOC[k])return;G.loc=k;G.pmove=k;persist();storySay('我前往'+LOC[k]+'。');render()},
  storyGo:function(i){var b=ST.blocks[+i];if(b)storySay(b.s||b.t)},
  storySend:function(){var t=$('s-in'),v=t?t.value:STdraft;STdraft='';storySay(v)},
  enterAsk:function(){var dg=gateDg();if(!dg||G.dead)return;var fl=startFloors(dg),fee=entryFee(dg),b='';fl.forEach(function(f){b+='<button class="btn'+(f===fl[fl.length-1]?' amb':'')+'" data-m="enter" data-a="'+f+'">第'+FL[f].lv+'層'+(G.guard[f]?'（首領已打倒）':'')+'</button>'});
