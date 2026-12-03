@@ -29,6 +29,20 @@ const WANT={
  '練功流':['knight','swordsman','warrior','priest','explorer']
 };
 let G;
+
+// ===== M3-5 加成（EXTRA=1）：掉到的卡片自動融合、取得據點後泡澡、伊瑟琳留守祈福（她不在隊上時） =====
+const EXTRA=!!process.env.EXTRA;let FUSED=0;
+const PRIO=['鐵角牛','水道蛭','泥殼蟹','灰羽梟','燐火蛾','鏡鱗魚人','珊瑚傀','毒棘蠍','苔菇','纏根木','獨眼岩偶','絲繭蟲','絨角兔'];
+function slotFor(u,k){const gs=u===G?G.gear:(u.gear||(u.gear={}));if(k==='w'&&u===G&&G.bp.weapon)return null;
+  let g=gs[k];if(g&&g.slot-g.sk.length>0)return g;
+  for(let i=0;i<12;i++){G.loc='smith';T.craft(k+':g');const n=G.bag[G.bag.length-1];if(n&&n.slot>0){T.equip(u===G?'@':u.name,n.id);return gs[k]}G.bag.pop()}return null}
+function autoFuse(){const mem=[G].concat(G.party.map(n=>G.roster.find(r=>r.name===n)));
+  for(const c of PRIO){while(G.cards[c]>0){const C=D.CARD[c];let done=false;
+    for(const u of mem){const fx=T.cardFx(u);for(const k of['w','a','x']){const e=k==='w'?C.w:C.a;if(!e||fx[e[0]])continue;const g=slotFor(u,k);if(!g)continue;
+      const up=(G.cards['鏽牙鼬']|0)>0&&!!e[2];const n0=G.cards[c];T.fuse(g.id,c,up);if(G.cards[c]===n0)return;FUSED++;done=true;break}if(done)break}
+    if(!done)break}}}
+function extraDay(f){if(!EXTRA)return;autoFuse();if(f>4){G.base=true;G.rooms.bath=1;G.buff.bath=G.day}
+  if(G.roster.some(r=>r.name==='伊瑟琳')&&G.party.indexOf('伊瑟琳')<0)G.buff.bless=G.day}
 function heal(){[G].concat(G.roster).forEach(u=>{const s=T.st(u);u.hp=s.hp;u.mp=s.mp})}
 function arrange(preset){const w=WANT[preset];if(!w.length)return;
   // 想要的職業裡，已經擁有的依序放進職業欄；上級職業取代下級
@@ -57,13 +71,13 @@ function groupFor(cfg){const cap=D.encounterCap(cfg.elv||cfg.lv),r=Math.random,k
   let cnt=Math.min(cap,1+(r()<.5?1:0)+(r()<.25?1:0)+(r()<.12?1:0));if(D.EN[kind].pack)cnt=cap;const o=[];for(let i=0;i<cnt;i++)o.push(D.EN[kind].pack||r()<.7?kind:cfg.mons[Math.floor(r()*cfg.mons.length)]);return o}
 function run(preset){
   T.act2('doReset');G=T.G();G.started=true;G.tourDone=true;G.name='測';G.pts=99999;
-  T.join('葛蕾妲');
+  T.join('葛蕾妲');T.fixSave();FUSED=0;
   if(preset!=='不配點')T.bpPreset(preset);
   const rows=[];let wipes=0;
   for(let f=1;f<D.FL.length;f++){const cfg=D.FL[f];
     Object.keys(JOIN).forEach(n=>{if(JOIN[n]===f){T.add(n);const pick=PICK.filter(x=>G.roster.some(r=>r.name===x)).slice(0,5);G.party=pick}});
     G.loc=cfg.dg==='hui'?'hgate':'pgate';G.bound=[];for(let i=1;i<f;i++)G.bound.push(i);
-    T.enter(f);flush();arrange(preset);heal();
+    extraDay(f);G.loc=cfg.dg==='hui'?'hgate':'pgate';T.enter(f);flush();arrange(preset);heal();
     if(f===1){ // 刻意拿職業
       fight('mon',['苔菇'],preset);  // 先打一場熱身
       T.startBattle({type:'mon',id:'fist',foes:['苔菇'],ctx:'dg'});T.BT().foes[0].hp=1;T.cmd('fist',0);flush();
@@ -84,7 +98,7 @@ const presets=process.argv.slice(2).length?process.argv.slice(2):['不配點','�
 const QUIET=!!process.env.QUIET;
 for(const p of presets){const{rows,wipes}=run(p);
   const avg=a=>(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1),wh=rows.map(r=>r.worst),br=rows.filter(r=>r.boss!=='✗').map(r=>parseInt(r.boss)),fail=rows.filter(r=>r.boss==='✗').length,hard=rows.filter(r=>r.lost>0).map(r=>r.f);
-  console.log(`${p}｜全滅 ${wipes}｜雜兵後最低HP 平均 ${avg(wh)}%、最低 ${Math.min(...wh)}%｜首領 平均 ${avg(br)} 回、平均倒地 ${avg(rows.map(r=>r.bd))} 人${fail?'、打不過 '+fail+' 層':''}${hard.length?'｜吃過全滅：'+hard.join(' '):''}`);
+  console.log(`${p}${EXTRA?'（含卡片'+FUSED+'張）':''}｜全滅 ${wipes}｜雜兵後最低HP 平均 ${avg(wh)}%、最低 ${Math.min(...wh)}%｜首領 平均 ${avg(br)} 回、平均倒地 ${avg(rows.map(r=>r.bd))} 人${fail?'、打不過 '+fail+' 層':''}${hard.length?'｜吃過全滅：'+hard.join(' '):''}`);
   if(QUIET)continue;console.log('\n### '+p+'（全程全滅 '+wipes+' 次）');
   console.log('樓層｜主角 Lv｜第一職業｜點數總數｜雜兵後最低HP%｜首領｜全滅');
   rows.forEach(r=>console.log(`${r.f}｜${r.lv}｜${r.first}｜${r.bp}｜${r.worst}%｜${r.boss}｜${r.lost}`));
