@@ -85,3 +85,15 @@ rep4("goLoc:function(k){if(ST.busy||!LOC[k])return;G.loc=k;persist();storySay('�
 rep4("hasGo=/\"type\"\\s*:\\s*\"go\"/.test(String(d.raw||''));",
      "hasGo=/\"type\"\\s*:\\s*\"go\"/.test(String(d.raw||''))||!!G.pmove;G.pmove=null;")
 open(dst,'w',encoding='utf-8').write(s)
+s=open(dst,encoding='utf-8').read()
+def rep5(a,b):
+    global s
+    assert s.count(a)==1,('anchor',a[:60],s.count(a))
+    s=s.replace(a,b)
+# 真站：AI 回覆最後一次內容變動時還在「生成中」，之後只送 busy 結束、不再送 story，
+# 所以時空列換位置一直沒跑。改成 busy 結束時，用最後一則 story 補跑一次。
+rep5("ST.id=d.id;ST.busy=!!d.busy;\n if(!d.busy&&G.started",
+     "ST.id=d.id;ST.busy=!!d.busy;ST.lastD=d;\n if(!d.busy&&G.started")
+rep5("else if(d.t==='busy'){ST.busy=!!d.on;",
+     "else if(d.t==='busy'){ST.busy=!!d.on;if(!d.on&&ST.lastD&&ST.lastD.busy&&ST.lastD.id===ST.id){storyPush(Object.assign({},ST.lastD,{busy:false}));return}")
+open(dst,'w',encoding='utf-8').write(s)
