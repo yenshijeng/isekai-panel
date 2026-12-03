@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><title>假聊天頁</title></head><body>
+<div id="app"></div>
+<div class="message-item is-user"><div class="message-bubble"><p>你的名字：阿哲</p></div></div>
+<div class="message-item is-ai ai-message"><div class="message-bubble">
+<p class="hc-st">第 1 天｜灰榆鎮・旅館</p><p>葛蕾妲把一杯熱茶推到你面前。</p><p>【葛蕾妲】「明天就下迷宮？」</p>
+<p>[[ISS:story]]【局勢】你剛來到灰榆鎮，替葛蕾妲還債的念頭還只是個念頭。這是一段夠長的劇情存檔測試文字，用來確認探索手帳能從原文抓到摘要並存起來。【人物與關係】葛蕾妲把你當成債主。[[ISS:story-end]]</p>
+<hc-btn send="去探索者公會">去探索者公會</hc-btn>
+<pre><code class="language-isk">{"protocol":"isekai/v1","events":[{"type":"note","text":"葛蕾妲說明天一起下迷宮"}]}</code></pre>
+</div></div>
+<textarea class="uni-textarea-textarea"></textarea><button data-lt="send">送出</button>
+<script>
+window.SENT=[];
+window.luna={_bs:null,beforeSend:function(f){this._bs=f},on:function(){}};
+document.querySelector('[data-lt="send"]').onclick=function(){var ta=document.querySelector('textarea');var t=luna._bs?luna._bs(ta.value):ta.value;SENT.push(t);ta.value=''};
+</script></body></html>

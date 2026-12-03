@@ -41,7 +41,8 @@ const m = html.match(/<script>\n([\s\S]*?)<\/script>/);
 if (!m) throw new Error('找不到內嵌程式');
 vm.runInContext(m[1], sandbox, { filename: 'index.html<script>' });
 
-const T = sandbox.__t, D = sandbox.ISK_DATA;
+const T = sandbox.__t, D = sandbox.ISK_DATA; T.bootNow();
+function document_set(id, v) { sandbox.document.getElementById(id).value = v; }
 let fail = 0;
 function ok(c, msg) { if (!c) { fail++; console.log('  ✗ ' + msg); } }
 
@@ -382,5 +383,105 @@ ok(!/undefined|NaN/.test(T.ui('dg')), '迷宮畫面出現 undefined');
 T.exit(); flush();
 console.log('5 個分頁 × 8 個地點、入口選層、入口小房間：已檢查');
 
-console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
-process.exit(fail ? 1 : 0);
+(async () => {
+  await T.KS().ready;
+  console.log('== M3-6 存檔、對話綁定、劇情存檔 ==');
+  T.act2('doReset'); let g = T.G(); g.started = true; g.tourDone = true; g.name = '測'; T.fixSave(); g.loc = 'inn';
+  ok(T.booted(), '應該已開機');
+  T.onConv('conv-aaa', 3); ok(g.conv === 'conv-aaa', '第一次收到對話編號應直接綁定');
+  T.onConv('conv-aaa', 3); ok(!/換到另一個|偵測到新的/.test(T.modalHtml() || ''), '同一個對話不該跳窗');
+  g.day = 4; T.onConv('conv-bbb', 0);
+  ok(/偵測到新的聊天對話/.test(T.modalHtml()), '新對話應跳「接續／重新開始」');
+  ok(T.cvGet('conv-aaa') && T.cvGet('conv-aaa').day === 4, '換對話前應備份舊對話的進度');
+  T.cvAttach(true); ok(T.G().conv === 'conv-bbb' && T.G().turns === 0, '接續後綁到新對話、回合歸零');
+  g = T.G(); g.day = 9; T.onConv('conv-aaa', 5);
+  ok(/切換到這個對話的進度/.test(T.modalHtml()), '回到有備份的對話應提供切換');
+  T.cvSwitch(); g = T.G();
+  ok(g.conv === 'conv-aaa' && g.day === 4, '切換後應載入那個對話的進度，實際 day=' + g.day);
+  ok(T.cvGet('conv-bbb') && T.cvGet('conv-bbb').day === 9, '切走前應備份 bbb 的進度');
+  T.onConv('conv-ccc', 2); ok(/還沒接到進度/.test(T.modalHtml()), '有玩家訊息但沒備份的對話應問要不要接上');
+  T.cvRestart(); g = T.G(); ok(!g.started && g.conv === 'conv-ccc', '重新開始：新局、綁到新對話');
+  T.bakLoad(); g = T.G(); ok(g.started && g.day === 4 && g.conv === 'conv-ccc', '可還原重新開始前的備份');
+  ok(T.cvIdx().length >= 2, '對話備份索引應有紀錄');
+  // 劇情存檔
+  const body = '甲'.repeat(120);
+  T.grabStory({ raw: '前文[[ISS:story]]' + body + '[[ISS:story-end]]後文' });
+  ok(g.story && g.story.text === body, '應抓到劇情存檔');
+  T.grabStory({ raw: '[[ISS:story]]太短[[ISS:story-end]]' }); ok(g.story.text === body, '太短的摘要不該覆蓋');
+  ok(/接續進度/.test(T.resumeText()) && T.resumeText().indexOf(body) >= 0, '接續文字應附劇情存檔');
+  // 想睡改走結束這一天
+  T.closeModal && T.closeModal(); g.in = false; T.storySay('先睡吧，明天再說');
+  ok(/今晚要和誰/.test(T.modalHtml()), '說要睡應打開夜晚選單');
+  // 給 AI 的時間約定
+  ok(/【時間】手帳目前是第 4 天/.test(T.tail()), 'tail 應帶入當天日數');
+  // 長對話提醒
+  g.turns = 85; g.turnsAtStory = 0; ok(/已經 85 回合/.test(T.ui('story')), '長對話應提醒');
+  g.turnsAtStory = 80; ok(!/已經 85 回合/.test(T.ui('story')), '剛整理過劇情存檔就不提醒');
+  const sys = T.ui('sys'); ok(/lt-store 1\.0/.test(sys) && /劇情存檔與對話/.test(sys) && !/undefined|NaN/.test(sys), '⚙ 頁不對');
+
+  console.log('== M3-7 收下 AI 編的東西 ==');
+  T.act2('doReset'); g = T.G(); g.started = true; g.tourDone = true; g.name = '測'; T.fixSave(); g.loc = 'inn'; g.pts = 0; T.add('葛蕾妲'); T.join('葛蕾妲');
+  const ing = (evs) => T.ingest('```isk\n' + JSON.stringify({ protocol: 'isekai/v1', events: evs }) + '\n```');
+  // 1. 人物、見聞
+  let r1 = ing([{ type: 'npc', name: '洛文', who: '旅館的廚子', where: '灰榆鎮旅館' }, { type: 'lore', name: '北邊的枯井', text: '傳說井底通到迷宮' }]);
+  ok(g.lore.npc['洛文'] && g.lore.npc['洛文'].who === '旅館的廚子' && g.lore.misc['北邊的枯井'], '人物與見聞收進手帳：' + r1.msg);
+  ing([{ type: 'npc', name: '洛文', where: '殘火工坊' }]); ok(g.lore.npc['洛文'].where === '殘火工坊' && g.lore.npc['洛文'].who === '旅館的廚子', '同一人再出現只更新');
+  const ca = JSON.stringify(T.compact()); ok(/人物誌/.test(ca) && /洛文/.test(ca) && /北邊的枯井/.test(ca), '人物誌與見聞附給 AI');
+  for (let i = 0; i < 50; i++) T.addNpc({ name: '路人' + i, who: 'x' }); ok(Object.keys(g.lore.npc).length === D.LORE_NPC, '人物誌有上限 ' + D.LORE_NPC);
+  // 2. 物品：要玩家確認，數值有上限
+  ing([{ type: 'gift', name: '祖傳短劍', kind: '武器', from: '老鐵匠' }, { type: 'gift', name: '一袋金幣', kind: '納爾', n: 99999 }, { type: 'gift', name: '回復藥', kind: '回復藥', n: 10 }, { type: 'gift', name: '褪色的信', kind: '物品', from: '洛文' }, { type: 'gift', name: '神秘卡片', kind: '卡片' }]);
+  ok(g.offers.length === 5 && g.pts === 0 && !g.bag.length, '送東西先列為待確認，不直接入帳');
+  ok(/等你確認/.test(T.ui('story')) && /祖傳短劍/.test(T.ui('story')), '劇情頁顯示待確認');
+  const offs = g.offers.slice(), pot0 = g.items.potion | 0;
+  offs.forEach(o => T.acceptOffer(o.id));
+  ok(g.bag.some(x => x.n === '祖傳短劍' && x.k === 'w' && x.by === '老鐵匠'), '武器收下後變成同名裝備');
+  ok(g.pts === T.G().pts && g.pts > 0 && g.pts <= 40 * Math.max(1, 1), '錢有上限，實際 ' + g.pts);
+  ok((g.items.potion | 0) === pot0 + D.GIFT_ITEM_MAX, '藥品一次最多 ' + D.GIFT_ITEM_MAX + ' 瓶');
+  ok(g.keep.some(x => x.name === '褪色的信'), '沒有數值的東西收進隨身物品');
+  ok(Object.keys(g.cards).some(k => g.cards[k] > 0), '卡片換成已知魔物的卡');
+  ing([{ type: 'gift', name: '可疑的戒指', kind: '飾品' }]); T.declineOffer(g.offers[0].id); ok(!g.offers.length && !g.bag.some(x => x.n === '可疑的戒指'), '可以不要');
+  // 舊格式仍可用
+  const p1 = g.items.potion; ing([{ type: 'gift', item: 'potion', n: 1 }]); ok(g.items.potion === p1 + 1, '舊格式 gift item 直接入帳');
+  // 3. 魔物：變種沿用原種數值，等級跟著進度
+  ing([{ type: 'monster', name: '影牙狼', like: '鏽牙鼬' }]); ok(g.variants['影牙狼'] && g.variants['影牙狼'].like === '鏽牙鼬', '記下新魔物與原種');
+  g.guard[5] = true; const lvTop = T.sfLevel();
+  ing([{ type: 'battle', enemies: [{ name: '影牙狼', n: 2 }, { name: '腐沼蟹王', like: '泥殼蟹', strong: true }] }]);
+  const BB = T.BT(); ok(BB && BB.foes.length === 3 && BB.foes[0].name === '影牙狼', 'AI 編的魔物可以開打，名字照 AI 寫的');
+  const ref = T.stat('鏽牙鼬', 0, lvTop), ref2 = T.stat('泥殼蟹', 0, lvTop);
+  ok(BB.foes[0].max === ref.hp, '變種用原種在該等級的數值（' + BB.foes[0].max + ' vs ' + ref.hp + '）');
+  ok(BB.foes[2].max > ref2.hp, '標記較強的變種比原種強');
+  ok(lvTop > 1, '地面戰鬥等級跟著進度（' + lvTop + '）');
+  BB.foes.forEach(f => f.hp = 0); T.cmd('def'); flush();
+  ing([{ type: 'battle', enemies: [{ name: '完全不認識的東西' }] }]); ok(T.BT() && T.BT().foes[0].name === '完全不認識的東西', '猜不出原種也能開打');
+  T.BT().foes.forEach(f => f.hp = 0); T.cmd('def'); flush();
+  // 4. 新同伴：玩家確認後加入，可以戰鬥與存檔
+  let r4 = ing([{ type: 'ally_join', name: '希兒薇', role: '治療', race: '貓人', who: '流浪的見習神官' }]);
+  ok(g.offers.some(o => o.t === 'guest' && o.name === '希兒薇') && !T.G().roster.find(p => p.name === '希兒薇'), '新同伴先待確認：' + r4.msg);
+  T.acceptOffer(g.offers.find(o => o.name === '希兒薇').id); const sv = g.roster.find(p => p.name === '希兒薇');
+  ok(sv && g.party.indexOf('希兒薇') >= 0 && sv.job === 'priest', '確認後加入隊伍，職業照定位（' + (sv && sv.job) + '）');
+  ok(T.st(sv).hp > 0 && /希兒薇/.test(JSON.stringify(T.compact())), '新同伴有數值、會附給 AI');
+  let err7 = ''; try { T.apply({ type: 'ally_join', name: '奧黛菈' }); } catch (e) { err7 = e.message; } ok(/還不能招募/.test(err7), '固定同伴的招募條件照舊');
+  // 存檔讀回後新同伴還在
+  const snap = JSON.stringify(g); T.act2('doReset'); const g2 = JSON.parse(snap); T.G(); g = T.G();
+  T.cvSave && 0; // 用切換模擬讀回
+  T.KS().set('isk.c.cv-x', snap); T.onConv('cv-x', 1); g.conv = ''; T.onConv('cv-y', 1); T.cvRestart(); T.G().started = true; T.G().conv = 'cv-y'; T.onConv('cv-x', 1); T.cvSwitch(); g = T.G();
+  ok(g.roster.find(p => p.name === '希兒薇') && T.st(g.roster.find(p => p.name === '希兒薇')).hp > 0, '讀回存檔後新同伴仍可用');
+  // 手動記進手帳
+  T.addMenu('npc'); document_set('ad-n', '巡邏兵'); document_set('ad-w', '城門守衛'); T.addGo('npc'); ok(g.lore.npc['巡邏兵'], '手動記人物');
+  T.addMenu('ally'); document_set('ad-n', '小雀'); document_set('ad-r', '斥候'); T.addGo('ally'); ok(g.roster.find(p => p.name === '小雀'), '手動加同伴直接加入');
+  const stp = T.ui('stat'); ok(/人物誌與見聞/.test(stp) && /記進手帳/.test(stp) && !/undefined|NaN/.test(stp), '狀態頁的人物誌區不對');
+  ok(/【新東西】/.test(T.tail()), 'tail 有新東西的宣告規則');
+  console.log('== M4 實測修正 ==');
+  { let e4 = ''; try { const r4 = T.apply({ type: 'ally', name: '葛蕾妲', story: 0, bond: '試用契約' }); ok(r4 === null, 'ally 沒變化應回 null'); } catch (e) { e4 = e.message; } ok(!e4, 'ally story 0 不應報錯：' + e4); }
+  { const gg = T.G(); gg.in = false; gg.dead = false; gg.loc = 'hgate'; const tl = T.tail(); ok(/進入迷宮」。」/.test(tl) && /hgate＝灰榆迷宮入口/.test(tl), '入口時 tail 應有入口提醒與地點代碼');
+    gg.loc = 'inn'; ok(!/玩家現在就在迷宮入口/.test(T.tail()), '不在入口時不加入口提醒'); }
+  { const gg = T.G(); gg.loc = 'hguild'; T.sp({ id: 'm4a', blocks: [{ k: 'st', t: '第 1 天｜黃昏｜灰榆鎮・殘火工坊｜晴' }], raw: '{"protocol":"isekai/v1","events":[{"type":"go","place":"hguild"}]}' });
+    ok(gg.loc === 'hguild', '這則有 go 事件時不該用時空列改位置');
+    T.sp({ id: 'm4b', blocks: [{ k: 'st', t: '第 1 天｜黃昏｜灰榆迷宮入口｜晴' }], raw: '' }); ok(gg.loc === 'hgate', '沒有 go 事件時用時空列換位置'); }
+  { const gg = T.G(); gg.hp = 71; const p0 = gg.pts; gg.postRes = { pts: 24 };
+    T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'points', n: 24, why: 'x' }, { type: 'hp', n: -29, why: 'y' }, { type: 'npc', name: '測試甲', who: 'a', where: 'b' }] }));
+    ok(gg.hp === 71 && gg.pts === p0 && !gg.postRes, '戰鬥結果後的重複扣血、重複納爾應略過');
+    T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'hp', n: -5, why: 'z' }] })); ok(gg.hp === 66, '之後的扣血照常'); }
+  console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
+  process.exit(fail ? 1 : 0);
+})();

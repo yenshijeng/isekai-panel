@@ -16,7 +16,7 @@ sb.window=sb;sb.parent=sb;vm.createContext(sb);
 const flush=()=>{let n=0;while(timers.length&&n++<1000)timers.shift()()};
 vm.runInContext(fs.readFileSync(path.join(root,'data.js'),'utf8'),sb);
 vm.runInContext(fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<script>\n([\s\S]*?)<\/script>/)[1],sb);
-const T=sb.__t,D=sb.ISK_DATA;sb.__fast=1;sb.toast=()=>{};
+const T=sb.__t;T.bootNow();const T_=T,D=sb.ISK_DATA;sb.__fast=1;sb.toast=()=>{};
 ['EN_HP','EN_DMG','SCALE','XP_GAP','XP_GAP_MIN'].forEach(k=>{if(process.env[k])D[k]=+process.env[k]});
 if(process.env.BHP){D.BOSS_MULT.normal.hp=+process.env.BHP;D.BOSS_MULT.uniq.hp=Math.round(+process.env.BHP*1.1)}
 

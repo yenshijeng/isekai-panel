@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 var D={};
-D.VER='0.5.1';
+D.VER='0.7.1';
 
 // ===== 地點 =====
 // 鍵名以 p 開頭的是珀蘭城，其餘是灰榆鎮。
@@ -22,11 +22,11 @@ D.LOC_ALIAS={
  inn:['旅館'],
  hguild:['灰榆鎮・探索者公會','灰榆公會'],
  smith:['殘火工坊','工坊'],
- hgate:['灰榆迷宮入口','鎮外土丘'],
+ hgate:['灰榆迷宮入口','灰榆迷宮','鎮外土丘'],
  pguild:['珀蘭城・探索者公會','珀蘭公會'],
  pmarket:['商人公會'],
  ptemple:['大神殿'],
- pgate:['珀蘭大迷宮入口','大迷宮入口']
+ pgate:['珀蘭大迷宮入口','珀蘭大迷宮','大迷宮入口']
 };
 D.SHOPS=['hguild','pmarket'];   // 可以買補給的地點
 D.SMITH='smith';                // 可以強化裝備的地點
@@ -383,6 +383,32 @@ D.STAY_XP=.3; D.BLESS=.1; D.STUDY=.2; D.SCOUT=.3; D.BROKER_DAYS=3; D.HERB_N=2;
 D.BOUNTY_NEED=5; D.BOUNTY_PAY=60;   // 賞金＝最深已打通樓層的魔物等級 × 60
 D.CARD_SHOP='pmarket';
 D.CARD_PRICE={'苔菇':600,'絨角兔':700,'鏽牙鼬':3000,'纏根木':800,'泥殼蟹':900,'灰羽梟':1000,'水道蛭':900,'珊瑚傀':1100,'燐火蛾':1100,'鏡鱗魚人':1200,'毒棘蠍':1200,'絲繭蟲':1000,'鐵角牛':1400,'獨眼岩偶':1500};
+
+// ===== M3-6 AI 交接與存檔 =====
+D.CONV_KEEP=6;      // 每個聊天對話各存一份進度備份，最多幾份
+D.LONG_CHAT=80;     // 一個對話超過幾回合，就提醒整理劇情存檔、開新對話
+D.STORY_MIN=50; D.STORY_MAX=4000;   // 劇情存檔的字數下限、上限（超過截斷）
+D.STORY_REQ='【劇情存檔】這一回請先不要推進劇情。把到目前為止的故事整理成摘要，用 [[ISS:story]] 開頭、[[ISS:story-end]] 結尾包住，分成【局勢】【人物與關係】【承諾與約定】【去過的地方】【最近大事】五段，800～1200 字，不要寫數值（數值以探索手帳為準）。摘要之後照常給 2 到 4 個行動按鈕。';
+// 玩家（或 AI 給的按鈕）說要睡、要到明天：改成打開「結束這一天」，不直接送給 AI
+D.SLEEP_RX=/^(隔天|明天|明早|明日|第二天|翌日|次日)|先睡|睡覺|就寢|上床睡|倒頭|睡一覺|睡到天亮|早點睡|再睡|直接休息|結束這一天|結束今天/;
+D.SLEEP_NOT=/睡不著|不睡|沒睡|別睡|裝睡/;
+
+// ===== M3-7 收下 AI 編的人物、物品、魔物、同伴 =====
+D.LORE_NPC=40; D.LORE_MISC=30; D.LORE_MON=30; D.KEEP_MAX=30; D.OFFER_MAX=8;   // 各類最多記幾筆（超過丟掉最久沒提的）
+D.LORE_AI_NPC=12; D.LORE_AI_MISC=6; D.LORE_AI_MON=6; D.LORE_AI_KEEP=8;         // 每回合附給 AI 的筆數
+D.VARIANT_DEFAULT='地痞';   // AI 編的魔物猜不出像什麼時，用這個的數值
+D.SF_LV_GAP=2;              // 地面戰鬥的魔物等級＝最深已打通樓層的等級 −2（最低 1）
+D.GIFT_ITEM_MAX=3;          // AI 送的藥品一次最多幾瓶
+D.GIFT_PTS_PER_LV=40;       // AI 送的錢一次最多＝最深已打通樓層的等級 × 40
+D.GIFT_GEAR_LV=6;           // AI 送的裝備，空槽機率當成 Lv6 鍛冶師做的
+D.GUEST_GATE_ADD=3;         // 新同伴無期契約的門檻：加入時最深樓層 +3
+// AI 編的新同伴，依定位套用範本（比八位固定同伴稍弱，沒有專屬技能與留守產出）
+D.GUEST_ROLE={
+ '前衛':{job:'warrior',row:'f',wpn:10,arm:4,col:'#a08a70',base:{hp:80,mp:12,str:6,vit:5,int:2,mnd:3,agi:5},grow:{hp:11,mp:2,str:1.6,vit:1.1,int:.3,mnd:.6,agi:.3}},
+ '斥候':{job:'assassin',row:'f',wpn:8,arm:2,col:'#8a7aa0',base:{hp:65,mp:14,str:5,vit:3,int:3,mnd:3,agi:8},grow:{hp:9,mp:2.5,str:1.3,vit:.8,int:.5,mnd:.6,agi:.6}},
+ '治療':{job:'priest',row:'b',wpn:5,arm:2,col:'#a0a890',base:{hp:62,mp:30,str:3,vit:3,int:4,mnd:7,agi:6},grow:{hp:8,mp:5,str:.6,vit:.7,int:.8,mnd:1.6,agi:.3}},
+ '魔法':{job:'mage',row:'b',wpn:4,arm:1,col:'#7a90b0',ranged:true,base:{hp:55,mp:30,str:2,vit:2,int:7,mnd:5,agi:6},grow:{hp:7,mp:5,str:.4,vit:.6,int:1.6,mnd:1,agi:.3}}
+};
 
 window.ISK_DATA=D;
 })();
