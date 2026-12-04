@@ -447,6 +447,10 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
   ing([{ type: 'go', place: 'htemple' }]); ok(g.loc === 'htemple', 'go htemple 可用');
   g.loc = 'inn'; T.sp({ id: 'm42st', blocks: [{ k: 'st', t: '第 2 天｜午後｜灰榆鎮・小神殿｜晴' }, { k: 'p', t: '老祭司走出殿門。' }], busy: false, raw: '' });
   ok(g.loc === 'htemple', '時空列寫小神殿 → 手帳換到小神殿：' + g.loc); g.loc = 'inn';
+  // M4-4 說話者頭像
+  { const h1 = T.faceD('【葛蕾妲】「這把我押了。」'), h2 = T.faceD('【赫尔嘉】「隊形不對。」'), h3 = T.faceD('【路人】「嗯？」');
+    ok(/isk_f_greta\.webp/.test(h1) && /這把我押了/.test(h1) && /isk_f_helga/.test(h2) && h3 === '', '劇情頁對白配頭像（簡體名也認得，名單外的人不配）');
+    ok(D.FACE.length === 16 && D.FACE.every(f => /^[a-z]+$/.test(f.k)), '16 位頭像代號都是英文'); }
   T.loreReset(); ok(!Object.keys(g.lsee).length && !g.lmen.length, '換對話時去重紀錄歸零');
   ok(T.zw('赫爾嘉') === '赫\u200b爾\u200b嘉' && !/赫爾嘉/.test(JSON.stringify(T.compact())), '還沒遇到的同伴名字插零寬字元，不觸發世界書');
   { const gg = T.G(), ol = gg.loc; gg.loc = 'smith'; const tl = T.tail(), cj = JSON.stringify(T.compact());
