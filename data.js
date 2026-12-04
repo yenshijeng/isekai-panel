@@ -354,6 +354,8 @@ D.ROOMS={
  bath:{n:'浴室',c:2000,d:'結束一天時大家泡澡，隔天全員生命上限 +10%'},
  gate:{n:'傳送間',c:2500,d:'Warp 的 MP 消耗減半'}
 };
+// 房間圖 img/room/isk_room_<代號>.webp；工坊、大廳開局就有
+D.ROOM_PIC=[['forge','工坊'],['hall','大廳'],['bath','浴室'],['gate','傳送間'],['personal','個人房']];
 D.ROOM_PERSONAL=500; // 每位同伴的個人房（個人事件 1 需要）
 D.BATH_HP=.1;
 D.WAIT_FLOOR=3;      // 赫爾嘉在這一層的首領房等候室

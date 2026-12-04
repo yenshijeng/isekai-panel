@@ -613,6 +613,15 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     const ft = T.fixTail(); ok(/【補登】回合/.test(ft) && /補登甲/.test(ft) && /"type":"skill"/.test(ft) && ft.length < 3000, '補登 tail 列出已記得的名字（' + ft.length + ' 字）');
     ok(/data-m="fix"/.test(T.ui('stat')), '狀態頁有請 AI 補登');
   }
+  { // M4-6 房間圖
+    T.act2('doReset'); const g = T.G(); g.started = true; g.tourDone = true; g.name = '測'; T.add('葛蕾妲'); T.join('葛蕾妲'); T.fixSave();
+    ok(/loc\/isk_loc_inn\.webp/.test(T.nightPic('葛蕾妲')), '沒有據點時夜晚縮圖用旅館');
+    g.base = 1; g.rooms = {}; g.proom = {};
+    let rg = T.roomGrid(); ok((rg.match(/<figure/g) || []).length === 5 && /isk_room_forge/.test(rg) && /浴室（未擴建）/.test(rg) && /個人房（未擴建）/.test(rg) && !/工坊（未擴建）/.test(rg), '據點頁五張房間圖，未擴建的標示');
+    g.rooms.bath = 1; g.proom['葛蕾妲'] = 1; rg = T.roomGrid(); ok(!/浴室（未擴建）/.test(rg) && /個人房 ×1/.test(rg), '擴建後點亮');
+    ok(/isk_room_personal/.test(T.nightPic('葛蕾妲')) && /isk_room_hall/.test(T.nightPic(null)), '夜晚縮圖：個人房／大廳');
+    T.nightMenu(); const mh = T.modalHtml(); ok((mh.match(/class="nt-th"/g) || []).length >= 2, '結束一天選單有縮圖');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();
