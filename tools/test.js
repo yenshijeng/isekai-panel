@@ -443,12 +443,17 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
   ok(T.loreAll().find(e => e.k === 'n:歐姆').l.includes('又稱跛腳、老歐、劈柴的'), '附給 AI 的人物誌帶別稱');
   ok(/又稱跛腳/.test(T.ui('stat')), '人物誌頁顯示別稱');
   // 小神殿地點
-  ok(D.LOC.htemple === '灰榆鎮・小神殿' && /htemple＝灰榆鎮・小神殿/.test(T.tail()), '新增地點 htemple，提醒句列出代碼');
+  ok(D.LOC.htemple === '灰榆鎮・小神殿' && /htemple＝灰榆鎮・小神殿/.test(T.tail().replace(/\u200b/g, '')), '新增地點 htemple，提醒句列出代碼');
   ing([{ type: 'go', place: 'htemple' }]); ok(g.loc === 'htemple', 'go htemple 可用');
   g.loc = 'inn'; T.sp({ id: 'm42st', blocks: [{ k: 'st', t: '第 2 天｜午後｜灰榆鎮・小神殿｜晴' }, { k: 'p', t: '老祭司走出殿門。' }], busy: false, raw: '' });
   ok(g.loc === 'htemple', '時空列寫小神殿 → 手帳換到小神殿：' + g.loc); g.loc = 'inn';
   T.loreReset(); ok(!Object.keys(g.lsee).length && !g.lmen.length, '換對話時去重紀錄歸零');
-  ok(T.zw('赫爾嘉') === '赫\u200b爾嘉' && !/赫爾嘉/.test(JSON.stringify(T.compact())), '還沒遇到的同伴名字插零寬字元，不觸發世界書');
+  ok(T.zw('赫爾嘉') === '赫\u200b爾\u200b嘉' && !/赫爾嘉/.test(JSON.stringify(T.compact())), '還沒遇到的同伴名字插零寬字元，不觸發世界書');
+  { const gg = T.G(), ol = gg.loc; gg.loc = 'smith'; const tl = T.tail(), cj = JSON.stringify(T.compact());
+    const tlNoCur = tl.split('現在在地面「' + D.LOC[gg.loc] + '」').join('');
+    const hit = D.WB_KW.filter(k => tlNoCur.includes(k) || cj.replace(JSON.stringify(D.LOC[gg.loc]), '').includes(k));
+    ok(!hit.length, '地點代碼表、同伴初遇說明不含世界書地點關鍵字（目前位置除外）：' + hit.join('、'));
+    ok(T.zwk('在灰榆鎮的小神殿遇到她').replace(/\u200b/g, '') === '在灰榆鎮的小神殿遇到她', '插字只是隱形，文字不變'); gg.loc = ol; }
   for (let i = 0; i < 50; i++) T.addNpc({ name: '路人' + i, who: 'x' }); ok(Object.keys(g.lore.npc).length === D.LORE_NPC, '人物誌有上限 ' + D.LORE_NPC);
   // 2. 物品：要玩家確認，數值有上限
   ing([{ type: 'gift', name: '祖傳短劍', kind: '武器', from: '老鐵匠' }, { type: 'gift', name: '一袋金幣', kind: '納爾', n: 99999 }, { type: 'gift', name: '回復藥', kind: '回復藥', n: 10 }, { type: 'gift', name: '褪色的信', kind: '物品', from: '洛文' }, { type: 'gift', name: '神秘卡片', kind: '卡片' }]);
@@ -495,7 +500,7 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
   ok(/【新東西】/.test(T.tail()), 'tail 有新東西的宣告規則');
   console.log('== M4 實測修正 ==');
   { let e4 = ''; try { const r4 = T.apply({ type: 'ally', name: '葛蕾妲', story: 0, bond: '試用契約' }); ok(r4 === null, 'ally 沒變化應回 null'); } catch (e) { e4 = e.message; } ok(!e4, 'ally story 0 不應報錯：' + e4); }
-  { const gg = T.G(); gg.in = false; gg.dead = false; gg.loc = 'hgate'; const tl = T.tail(); ok(/進入迷宮」。」/.test(tl) && /hgate＝灰榆迷宮入口/.test(tl), '入口時 tail 應有入口提醒與地點代碼');
+  { const gg = T.G(); gg.in = false; gg.dead = false; gg.loc = 'hgate'; const tl = T.tail(); ok(/進入迷宮」。」/.test(tl) && /hgate＝灰榆迷宮入口/.test(tl.replace(/\u200b/g, '')), '入口時 tail 應有入口提醒與地點代碼');
     gg.loc = 'inn'; ok(!/玩家現在就在迷宮入口/.test(T.tail()), '不在入口時不加入口提醒'); }
   { const gg = T.G(); gg.loc = 'hguild'; T.sp({ id: 'm4a', blocks: [{ k: 'st', t: '第 1 天｜黃昏｜灰榆鎮・殘火工坊｜晴' }], raw: '{"protocol":"isekai/v1","events":[{"type":"go","place":"hguild"}]}' });
     ok(gg.loc === 'hguild', '這則有 go 事件時不該用時空列改位置');
