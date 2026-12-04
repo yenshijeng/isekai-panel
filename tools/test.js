@@ -451,6 +451,16 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
   { const h1 = T.faceD('【葛蕾妲】「這把我押了。」'), h2 = T.faceD('【赫尔嘉】「隊形不對。」'), h3 = T.faceD('【路人】「嗯？」');
     ok(/isk_f_greta\.webp/.test(h1) && /這把我押了/.test(h1) && /isk_f_helga/.test(h2) && h3 === '', '劇情頁對白配頭像（簡體名也認得，名單外的人不配）');
     ok(D.FACE.length === 16 && D.FACE.every(f => /^[a-z]+$/.test(f.k)), '16 位頭像代號都是英文'); }
+  // M4-5 通用頭像
+  ing([{ type: 'npc', name: '路卡斯', who: '年輕的狐人斥候', where: '公會' }, { type: 'npc', name: '藥草婆婆', who: '市集賣藥的老婦' },
+       { type: 'npc', name: '哈斯克', who: '獵人', race: '人類', sex: '男', age: '中年' }, { type: 'npc', name: '某人', who: '路過的旅人' },
+       { type: 'npc', name: '鐵匠老爹', who: '五十多歲的矮人鐵匠，他很固執' }, { type: 'npc', name: '魚人商', who: '商人', race: '魚人', sex: '男' }]);
+  { const m = T.genMap();
+    ok(m['路卡斯'] === 'fox_m' || m['路卡斯'] === 'unknown', '狐人自動判斷：' + m['路卡斯']);
+    ok(m['藥草婆婆'] === 'hum_f_o' && m['哈斯克'] === 'hum_m_m' && m['某人'] === 'unknown' && m['鐵匠老爹'] === 'dwf_m' && m['魚人商'] === 'unknown', '種族、性別、年齡判斷與明寫：' + JSON.stringify(m));
+    ok(!('葛蕾妲' in m) && !('赫爾嘉' in m), '有專屬頭像的人不進通用名單');
+    ok(/gen\/isk_g_hum_f_o\.webp/.test(T.faceD('【藥草婆婆】「你身上味道很怪。」')), '劇情頁名單外的人配通用頭像');
+    ok(/isk_g_hum_m_m/.test(T.ui('stat')), '人物誌顯示頭像'); }
   T.loreReset(); ok(!Object.keys(g.lsee).length && !g.lmen.length, '換對話時去重紀錄歸零');
   ok(T.zw('赫爾嘉') === '赫\u200b爾\u200b嘉' && !/赫爾嘉/.test(JSON.stringify(T.compact())), '還沒遇到的同伴名字插零寬字元，不觸發世界書');
   { const gg = T.G(), ol = gg.loc; gg.loc = 'smith'; const tl = T.tail(), cj = JSON.stringify(T.compact());
