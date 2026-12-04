@@ -381,7 +381,7 @@ ok(/第1層/.test(ask) && /第2層/.test(ask) && !/第3層/.test(ask) && !/undef
 T.enter(2); flush(); ok(/入口小房間/.test(T.spring()) && /回地面/.test(T.spring()), '入口小房間選單不對');
 ok(!/undefined|NaN/.test(T.ui('dg')), '迷宮畫面出現 undefined');
 T.exit(); flush();
-console.log('5 個分頁 × 8 個地點、入口選層、入口小房間：已檢查');
+console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口選層、入口小房間：已檢查');
 
 (async () => {
   await T.KS().ready;
@@ -435,6 +435,18 @@ console.log('5 個分頁 × 8 個地點、入口選層、入口小房間：已�
   ok(T.loreMention('我想去北邊看看那口井', T.loreAll()).some(e => e.k === 'm:北邊的枯井') && T.loreMention('洛\u200b文', T.loreAll()).length === 1, '比對名字與簡稱、忽略零寬字元');
   g.memOff = 1; ca = JSON.stringify(T.compact()); ok(!/洛文/.test(ca) && T.lorePick().pool.length === 0, '記憶補強關閉時完全不送'); g.memOff = 0;
   ok(/記憶補強/.test(T.ui('stat')), '狀態頁有記憶補強開關');
+  // M4-2 人物別稱
+  ing([{ type: 'npc', name: '歐姆', who: '神殿跛腳打雜', where: '灰榆鎮小神殿', alias: ['跛腳', '歐姆', 'x'] }]);
+  ok(JSON.stringify(g.lore.npc['歐姆'].alias) === '["跛腳"]', '別稱收進人物誌（去掉本名、太短的）');
+  ing([{ type: 'npc', name: '歐姆', alias: '老歐、劈柴的' }]); ok(g.lore.npc['歐姆'].alias.join('|') === '跛腳|老歐|劈柴的', '別稱可用字串、會累加：' + g.lore.npc['歐姆'].alias);
+  ok(T.loreMention('我去找那個跛腳的', T.loreAll()).some(e => e.k === 'n:歐姆'), '提到別稱也算提到');
+  ok(T.loreAll().find(e => e.k === 'n:歐姆').l.includes('又稱跛腳、老歐、劈柴的'), '附給 AI 的人物誌帶別稱');
+  ok(/又稱跛腳/.test(T.ui('stat')), '人物誌頁顯示別稱');
+  // 小神殿地點
+  ok(D.LOC.htemple === '灰榆鎮・小神殿' && /htemple＝灰榆鎮・小神殿/.test(T.tail()), '新增地點 htemple，提醒句列出代碼');
+  ing([{ type: 'go', place: 'htemple' }]); ok(g.loc === 'htemple', 'go htemple 可用');
+  g.loc = 'inn'; T.sp({ id: 'm42st', blocks: [{ k: 'st', t: '第 2 天｜午後｜灰榆鎮・小神殿｜晴' }, { k: 'p', t: '老祭司走出殿門。' }], busy: false, raw: '' });
+  ok(g.loc === 'htemple', '時空列寫小神殿 → 手帳換到小神殿：' + g.loc); g.loc = 'inn';
   T.loreReset(); ok(!Object.keys(g.lsee).length && !g.lmen.length, '換對話時去重紀錄歸零');
   ok(T.zw('赫爾嘉') === '赫\u200b爾嘉' && !/赫爾嘉/.test(JSON.stringify(T.compact())), '還沒遇到的同伴名字插零寬字元，不觸發世界書');
   for (let i = 0; i < 50; i++) T.addNpc({ name: '路人' + i, who: 'x' }); ok(Object.keys(g.lore.npc).length === D.LORE_NPC, '人物誌有上限 ' + D.LORE_NPC);
