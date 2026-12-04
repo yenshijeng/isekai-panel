@@ -305,7 +305,7 @@ function jobOf(u){return u===G?G.active.slice():[u.job]}
 function jobLv(u,j){var o=u===G?G.jobs[j]:(u.jobs&&u.jobs[j]);return o?o.lv:0}
 function hasJob(u,j){return jobOf(u).indexOf(j)>=0}
 function partyHas(j){return members().some(function(u){return hasJob(u,j)})}
-function unitSkills(u){var o=[];jobOf(u).forEach(function(j){(JOB[j]?JOB[j].skills:[]).forEach(function(x){if(jobLv(u,j)>=x[1]&&o.indexOf(x[0])<0)o.push(x[0])})});return o}
+function unitSkills(u){var o=[];jobOf(u).forEach(function(j){(JOB[j]?JOB[j].skills:[]).forEach(function(x){if(jobLv(u,j)>=x[1]&&o.indexOf(x[0])<0)o.push(x[0])})});csOf(u).forEach(function(c){var k='cs'+c.id;if(SK[k]&&o.indexOf(k)<0)o.push(k)});return o}
 function battleSkills(u){return unitSkills(u).filter(function(k){return SK[k].kind!=='util'})}
 function learned(){return battleSkills(G).map(function(k){return SK[k].n})}
 var AIPRI=['cure','heal','healall','cover','wall','taunt','expose','magicall','phys','magic','coin','buff'];
@@ -433,7 +433,7 @@ function grantJobs(){var got=[];D.JOB_ORDER.forEach(function(j){var J=JOB[j];if(
 function note(t){G.notes.push(t);if(G.notes.length>8)G.notes.shift()}
 function newRun(){return{chance:[],cards:[],broke:[],kills:{},pts:0,xp:0,items:{},pages:[],boss:[],downs:{},lost:[],deep:1,steps0:G.steps,lv0:G.lv,rests:0,bound:[]}}
 function R(){var r=G.run||(G.run=newRun());r.cards=r.cards||[];r.broke=r.broke||[];r.chance=r.chance||[];return r}
-function fixSave(){G.gear=G.gear||{};G.bag=G.bag||[];G.cards=G.cards||{};G.gid=G.gid|0;G.conv=G.conv||'';G.turns=G.turns|0;G.lore=G.lore||{npc:{},misc:{}};G.lore.npc=G.lore.npc||{};G.lore.misc=G.lore.misc||{};G.keep=G.keep||[];G.offers=G.offers||[];G.variants=G.variants||{};G.guests=G.guests||{};G.oid=G.oid|0;G.lseq=G.lseq|0;Object.keys(G.guests).forEach(regGuest);G.story=G.story||null;G.day=G.day||1;G.today=G.today||{went:0,xp:0,kills:{}};G.today.kills=G.today.kills||{};G.rooms=G.rooms||{};G.proom=G.proom||{};G.flags=G.flags||{};G.buff=G.buff||{};G.recSeen=G.recSeen||{};G.broker=G.broker|0;
+function fixSave(){G.gear=G.gear||{};G.bag=G.bag||[];G.cards=G.cards||{};G.gid=G.gid|0;G.conv=G.conv||'';G.turns=G.turns|0;G.lore=G.lore||{npc:{},misc:{}};G.lore.npc=G.lore.npc||{};G.lore.misc=G.lore.misc||{};G.keep=G.keep||[];G.offers=G.offers||[];G.variants=G.variants||{};G.guests=G.guests||{};G.oid=G.oid|0;G.lseq=G.lseq|0;Object.keys(G.guests).forEach(regGuest);G.cskill=G.cskill||{seq:0,list:[]};G.cskill.list=G.cskill.list||[];G.cskill.list.forEach(regCs);G.repair=G.repair||null;G.story=G.story||null;G.day=G.day||1;G.today=G.today||{went:0,xp:0,kills:{}};G.today.kills=G.today.kills||{};G.rooms=G.rooms||{};G.proom=G.proom||{};G.flags=G.flags||{};G.buff=G.buff||{};G.recSeen=G.recSeen||{};G.broker=G.broker|0;
  (G.roster||[]).forEach(function(p){p.gear=p.gear||{};p.days=p.days|0;p.ev=p.ev|0});G.roster.forEach(function(p){G.recSeen[p.name]=1})}
 function addItem(k,n){var r=R();r.items[k]=(r.items[k]||0)+(n||1)}
 
@@ -548,7 +548,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-m]')
  if(m==='warpin'){closeModal();enterDungeon(a,'warp');return}
  if(m==='bp'){bpChange(a,+b.dataset.d);return}if(m==='bpp'){bpPreset(a);return}if(m==='bpclr'){bpClear();return}
  if(m==='cjob'){setCompJob(a,b.dataset.j);return}
- if(m==='offok'){acceptOffer(a);return}if(m==='offno'){declineOffer(a);return}if(m==='addmenu'){addMenu(a);return}if(m==='addgo'){addGo(a);return}
+ if(m==='offok'){acceptOffer(a);return}if(m==='csrep'){csReplace(a);return}if(m==='fix'){closeModal();fixAsk();return}if(m==='missno'){ST.miss=[];render();return}if(m==='offno'){declineOffer(a);return}if(m==='addmenu'){addMenu(a);return}if(m==='addgo'){addGo(a);return}
  if(m==='storyask'){storyAsk();return}if(m==='cvsw'){cvSwitch();return}if(m==='cvat'){cvAttach(a==='1');return}if(m==='cvnew'){cvRestart();return}if(m==='cvlater'){CVP=null;closeModal();return}if(m==='bakload'){bakLoad();return}
  if(m==='nightmenu'){nightMenu();return}if(m==='night'){endDay(a);return}if(m==='debt'){payDebt();return}if(m==='room'){buyRoom(a);return}if(m==='sellc'){sellCard(a);return}
  if(m==='gear'){gearMenu(a);return}if(m==='eqp'){var q=a.split(':');equip(q[0],q[1]);return}if(m==='unq'){var q2=a.split(':');unequip(q2[0],q2[1]);return}
@@ -617,7 +617,7 @@ function useSkill(u,id,tg){var s=SK[id];if(!s||(s.mp&&u.mp<s.mp))return false;if
  case'healall':{u.mp-=s.mp;blog(nm(u)+' 施展'+s.n);liveP().forEach(function(p){healU(p,s.base+u.mnd*s.scale,u,' 治療 ')});return true}
  case'cure':{tg=tg||afflicted(s.cures);if(!tg)return false;u.mp-=s.mp;s.cures.forEach(function(k){delete tg.fx[k]});blog(nm(u)+' 用'+s.n+'解除了 '+(tg===u?'自己':nm(tg))+' 的異常狀態');return true}
  case'taunt':{u.mp-=s.mp;u.fx.taunt=D.FX.taunt.dur;blog(nm(u)+' 大喝一聲，把敵人的注意力拉了過來');return true}
- case'buff':{u.mp-=s.mp;BT.buff={r:s.dur};blog(nm(u)+' 鼓舞了全隊，傷害提高 25%');return true}
+ case'buff':{u.mp-=s.mp;BT.buff={r:s.dur};blog(nm(u)+(s.custom?' 施展「'+s.n+'」，全隊':' 鼓舞了全隊，')+'傷害提高 25%');return true}
  case'expose':{tg=pickFoe(tg||strongest());if(!tg||tg.fx.expose)return false;u.mp-=s.mp;tg.fx.expose=D.FX.expose.dur;blog(nm(u)+' 看破了 '+tg.name+' 的破綻，牠受到的傷害提高');return true}
  case'coin':{tg=pickFoe(tg);if(!tg||G.pts<s.cost)return false;G.pts-=s.cost;applyDmg(u,tg,Math.max(1,Math.round((s.base+s.perLv*u.lv)*rf(.9,1.1))),' 抓起一把錢幣砸向 ');return true}}
  return false}
@@ -982,8 +982,9 @@ function offerGuest(ev){var p=guestPlan(ev);if(G.offers.some(function(o){return 
  p.txt='新同伴「'+p.name+'」｜'+p.race+'・'+p.role+'・Lv.'+p.lv+(p.who?'｜'+p.who:'');G.offers.push(p);if(G.offers.length>D.OFFER_MAX)G.offers.shift();tabDot('story');addNpc({name:p.name,who:p.who||p.role});return p.name+' 想加入（待你確認）'}
 function regGuest(n){var g=G.guests[n],R0=g&&D.GUEST_ROLE[g.role];if(!R0||(D.COMP[n]&&!D.COMP[n].guest))return;var jb={};jb[R0.job]=Math.max(1,g.lv|0);
  D.COMP[n]={guest:true,job:R0.job,jobs:jb,race:g.race,lv:g.lv,row:R0.row,wpn:R0.wpn,arm:R0.arm,col:R0.col,ranged:!!R0.ranged,base:R0.base,grow:R0.grow,ai:R0.ai||[]};D.BOND_GATE[n]=g.gate}
-function acceptOffer(id){var i=G.offers.findIndex(function(o){return o.id===+id});if(i<0)return;var o=G.offers[i],msg='';G.offers.splice(i,1);
- if(o.t==='guest'){if(D.COMP[o.name]&&!G.guests[o.name]){msg=o.name+' 已經是固定角色';}else{G.guests[o.name]={role:o.role,race:o.race,who:o.who,lv:o.lv,gate:Math.min(FL.length-1,deepest()+D.GUEST_GATE_ADD),day:G.day};regGuest(o.name);var er=joinParty(o.name);msg=o.name+(er==='隊伍已滿'?' 加入名冊（隊伍已滿，先待命）':' 加入隊伍');note('新同伴：'+o.name)}}
+function acceptOffer(id){var i=G.offers.findIndex(function(o){return o.id===+id});if(i<0)return;var o=G.offers[i],msg='';if(o.t==='skill'&&csFull(o)){csRepMenu(o);return}G.offers.splice(i,1);
+ if(o.t==='skill'){msg=csLearn(o)}
+ else if(o.t==='guest'){if(D.COMP[o.name]&&!G.guests[o.name]){msg=o.name+' 已經是固定角色';}else{G.guests[o.name]={role:o.role,race:o.race,who:o.who,lv:o.lv,gate:Math.min(FL.length-1,deepest()+D.GUEST_GATE_ADD),day:G.day};regGuest(o.name);var er=joinParty(o.name);msg=o.name+(er==='隊伍已滿'?' 加入名冊（隊伍已滿，先待命）':' 加入隊伍');note('新同伴：'+o.name)}}
  else{var k=o.kind;if(k==='w'||k==='a'||k==='x'){var g=newGear(k,D.GIFT_GEAR_LV);g.n=o.name;g.by=o.from||'贈禮';G.bag.push(g);msg='收下'+g.n+gearSlotTxt(g)}
   else if(k==='potion'||k==='antidote'||k==='fire'){G.items[k]=(G.items[k]|0)+o.n;msg=ITEM[k].n+' +'+o.n}
   else if(k==='card'){G.cards[o.card]=(G.cards[o.card]|0)+1;msg='收下'+o.card+'的卡片'}
@@ -992,19 +993,21 @@ function acceptOffer(id){var i=G.offers.findIndex(function(o){return o.id===+id}
   note('收下：'+o.name)}
  persist();toast(msg);render()}
 function declineOffer(id){G.offers=G.offers.filter(function(o){return o.id!==+id});persist();render()}
-function offersHtml(){if(!G.offers.length)return'';return'<div class="card" style="border-color:#7a6430"><b style="color:var(--amb)">📦 等你確認</b>'+G.offers.map(function(o){return'<div class="row"><span>'+esc(o.txt)+(o.from?'<br><small class="mut">來自 '+esc(o.from)+'</small>':'')+'</span><span><button class="btn sm amb" data-m="offok" data-a="'+o.id+'">收下</button><button class="btn sm" data-m="offno" data-a="'+o.id+'">不要</button></span></div>'}).join('')+'</div>'}
+function offersHtml(){if(!G.offers.length)return'';return'<div class="card" style="border-color:#7a6430"><b style="color:var(--amb)">📦 等你確認</b>'+G.offers.map(function(o){return'<div class="row"><span>'+esc(o.txt)+(o.warn?'<br><small style="color:#e0a040">⚠ 正文沒提到，確認一下再收</small>':'')+(o.from?'<br><small class="mut">來自 '+esc(o.from)+'</small>':'')+'</span><span><button class="btn sm amb" data-m="offok" data-a="'+o.id+'">收下</button><button class="btn sm" data-m="offno" data-a="'+o.id+'">不要</button></span></div>'}).join('')+'<div class="mut" style="margin-top:6px">正文還有東西沒出現在這裡？<button class="btn sm" data-m="fix">請 AI 補登</button></div></div>'}
 function loreHtml(){var h='<h3>人物誌與見聞</h3><div class="card">',np=Object.keys(G.lore.npc).sort(function(a,b){return G.lore.npc[b].t-G.lore.npc[a].t}),ms=Object.keys(G.lore.misc).sort(function(a,b){return G.lore.misc[b].t-G.lore.misc[a].t}),vs=Object.keys(G.variants);
- if(!np.length&&!ms.length&&!vs.length&&!G.keep.length)h+='<div class="mut">故事裡出現的新人物、地點、傳聞、魔物和收到的東西，會記在這裡，之後每回合提醒 AI。</div>';
+ if(!np.length&&!ms.length&&!vs.length&&!G.keep.length&&!G.cskill.list.length)h+='<div class="mut">故事裡出現的新人物、地點、傳聞、魔物和收到的東西，會記在這裡，之後每回合提醒 AI。</div>';
  if(np.length)h+='<h4>人物</h4>'+np.map(function(n){var o=G.lore.npc[n];return'<div class="row"><span>'+esc(n)+'</span><span class="mut">'+esc([o.who,o.where].filter(Boolean).join('｜'))+'</span></div>'}).join('');
  if(ms.length)h+='<h4>見聞</h4>'+ms.map(function(n){return'<div class="row"><span>'+esc(n)+'</span><span class="mut">'+esc(G.lore.misc[n].text)+'</span></div>'}).join('');
  if(vs.length)h+='<h4>魔物</h4>'+vs.map(function(n){var v=G.variants[n];return'<div class="row"><span>'+esc(n)+'</span><span class="mut">像'+esc(v.like)+(v.strong?'（強化）':'')+'</span></div>'}).join('');
+ h+=csHtml();
  if(G.keep.length)h+='<h4>隨身物品</h4>'+G.keep.map(function(o){return'<div class="row"><span>'+esc(o.name)+'</span><span class="mut">'+esc(o.from?'來自 '+o.from:'')+'</span></div>'}).join('');
- return h+'<button class="btn wide" data-m="addmenu">＋ 記進手帳（AI 漏記時手動補）</button></div>'}
-function addMenu(kind){kind=kind||'npc';var K={npc:'人物',item:'物品',mon:'魔物',ally:'同伴'},h='<h3>＋ 記進手帳</h3><div class="btns">'+Object.keys(K).map(function(k){return'<button class="btn sm'+(k===kind?' amb':'')+'" data-m="addmenu" data-a="'+k+'">'+K[k]+'</button>'}).join('')+'</div>';
+ return h+'<button class="btn wide" data-m="fix">🔎 請 AI 補登（把正文裡漏記的補上）</button><button class="btn wide" data-m="addmenu">＋ 記進手帳（AI 漏記時手動補）</button></div>'}
+function addMenu(kind){kind=kind||'npc';var K={npc:'人物',item:'物品',mon:'魔物',ally:'同伴',skill:'技能'},h='<h3>＋ 記進手帳</h3><div class="btns">'+Object.keys(K).map(function(k){return'<button class="btn sm'+(k===kind?' amb':'')+'" data-m="addmenu" data-a="'+k+'">'+K[k]+'</button>'}).join('')+'</div>';
  h+='<label>名字</label><input id="ad-n" maxlength="12">';
  if(kind==='npc')h+='<label>身分（例：鐵匠鋪學徒）</label><input id="ad-w" maxlength="24"><label>在哪裡</label><input id="ad-p" maxlength="20">';
  if(kind==='item')h+='<label>種類</label><div class="btns">'+['武器','防具','飾品','回復藥','解毒藥','卡片','納爾','物品'].map(function(x,i){return'<label class="mut" style="display:inline-flex;align-items:center;gap:4px;margin:0 12px 6px 0"><input type="radio" style="width:auto;margin:0" name="ad-k" value="'+x+'"'+(i===7?' checked':'')+'>'+x+'</label>'}).join(' ')+'</div><label>數量</label><input id="ad-c" type="number" min="1" value="1"><label>誰給的</label><input id="ad-f" maxlength="12">';
  if(kind==='mon')h+='<label>最像哪種魔物</label><select id="ad-l">'+Object.keys(EN).map(function(x){return'<option>'+esc(x)+'</option>'}).join('')+'</select><label class="mut" style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" style="width:auto;margin:0" id="ad-s">比原種強</label>';
+ if(kind==='skill')h+='<label>誰的技能</label><select id="ad-o"><option value="主角">'+esc(G.name||'主角')+'（你）</option>'+G.roster.map(function(p){return'<option>'+esc(p.name)+'</option>'}).join('')+'</select><label>類型</label><select id="ad-k2">'+D.CS_KINDS.map(function(x){return'<option>'+x+'</option>'}).join('')+'</select><label>屬性（魔法用）</label><select id="ad-e"><option value="">無</option>'+D.CS_ELEMS.map(function(x){return'<option>'+x+'</option>'}).join('')+'</select><label>範圍（魔法、治療用）</label><select id="ad-t"><option>單體</option><option>全體</option></select><label>效果（妨礙用）</label><select id="ad-x">'+D.CS_FX.map(function(x){return'<option>'+x+'</option>'}).join('')+'</select><label>來歷（選填）</label><input id="ad-w" maxlength="40">';
  if(kind==='ally')h+='<label>定位</label><select id="ad-r">'+Object.keys(D.GUEST_ROLE).map(function(x){return'<option>'+x+'</option>'}).join('')+'</select><label>種族</label><input id="ad-a" maxlength="6" value="人類"><label>來歷</label><input id="ad-w" maxlength="40">';
  h+='<button class="btn amb wide" data-m="addgo" data-a="'+kind+'">記下</button><button class="btn" data-m="close">取消</button>';modal(h)}
 function val(id){var e=$(id);return e?String(e.value||'').trim():''}
@@ -1012,20 +1015,89 @@ function addGo(kind){var n=val('ad-n');if(!n){toast('請填名字');return}var r
  if(kind==='npc')r=addNpc({name:n,who:val('ad-w'),where:val('ad-p')})||'人物誌已更新';
  else if(kind==='mon'){addVariant({name:n,like:val('ad-l'),strong:!!($('ad-s')&&$('ad-s').checked)});r='記下魔物：'+n}
  else if(kind==='item'){var ck=document.querySelector('input[name="ad-k"]:checked');offerGift({name:n,kind:ck?ck.value:'物品',n:val('ad-c'),from:val('ad-f')});acceptOffer(G.oid);closeModal();return}
+ else if(kind==='skill'){var rs;try{rs=offerSkill({name:n,who:val('ad-o'),kind:val('ad-k2'),elem:val('ad-e'),target:val('ad-t'),fx:val('ad-x'),note:val('ad-w')})}catch(x){toast(String(x.message||x));return}var os=G.offers.filter(function(o){return o.t==='skill'&&o.name===n})[0];closeModal();if(os){acceptOffer(os.id);return}persist();toast(rs||'已經會這個技能了');render();return}
  else if(kind==='ally'){offerGuest({name:n,role:val('ad-r'),race:val('ad-a'),who:val('ad-w')});var og=G.offers.filter(function(o){return o.t==='guest'&&o.name===n})[0];if(og){acceptOffer(og.id);closeModal();return}r='已經在名冊上'}
  persist();closeModal();toast(r);render()}
 function loreForAI(){var o={},np=Object.keys(G.lore.npc).sort(function(a,b){return G.lore.npc[b].t-G.lore.npc[a].t}).slice(0,D.LORE_AI_NPC);
  if(np.length)o['人物誌']=np.map(function(n){var x=G.lore.npc[n];return n+'｜'+[x.who,x.where].filter(Boolean).join('｜')});
  var ms=Object.keys(G.lore.misc).sort(function(a,b){return G.lore.misc[b].t-G.lore.misc[a].t}).slice(0,D.LORE_AI_MISC);if(ms.length)o['見聞']=ms.map(function(n){return n+'：'+G.lore.misc[n].text});
  var vs=Object.keys(G.variants).sort(function(a,b){return G.variants[b].t-G.variants[a].t}).slice(0,D.LORE_AI_MON);if(vs.length)o['記下的魔物']=vs.map(function(n){return n+'（像'+G.variants[n].like+'）'});
+ if(G.cskill.list.length)o['自創技能']=G.cskill.list.map(function(c){return csLabel(c.who)+'：'+c.name+'（'+c.kind+(c.elem?'・'+c.elem:'')+(c.target==='全體'?'・全體':'')+(c.fx?'・'+c.fx:'')+'）'});
  if(G.keep.length)o['隨身物品']=G.keep.slice(-D.LORE_AI_KEEP).map(function(x){return x.name});
  if(G.offers.length)o['等玩家確認']=G.offers.map(function(x){return x.txt});return o}
+// ===== M3-8 自創技能、請 AI 補登、正文比對 =====
+var TC={'剑':'劍','斩':'斬','鸣':'鳴','龙':'龍','风':'風','云':'雲','闪':'閃','灵':'靈','枪':'槍','铠':'鎧','药':'藥','剂':'劑','环':'環','链':'鏈','项':'項','坠':'墜','宝':'寶','术':'術','击':'擊','斗':'鬥','战':'戰','护':'護','卫':'衛','圣':'聖','针':'針','书':'書','轴':'軸','阵':'陣','冻':'凍','杀':'殺','绝':'絕','无':'無','双':'雙','连':'連','缠':'纏','绕':'繞','缚':'縛','疗':'療','复':'復','苏':'甦','体':'體','气':'氣','强':'強','飞':'飛','跃':'躍','华':'華','丽':'麗','银':'銀','铁':'鐵','钢':'鋼','铜':'銅','黄':'黃','红':'紅','蓝':'藍','绿':'綠','兰':'蘭','叶':'葉','树':'樹','门':'門','东':'東','国':'國','骑':'騎','师':'師','长':'長','队':'隊','员':'員','们':'們','为':'為','这':'這','个':'個','么':'麼','习':'習','学':'學','会':'會','领':'領','获':'獲','给':'給','进':'進','过':'過','时':'時','间':'間','见':'見','说':'說','话':'話','让':'讓','从':'從','对':'對','将':'將','与':'與','现':'現','还':'還','发':'發','动':'動','释':'釋','维':'維','启':'啟','咏':'詠','声':'聲','头':'頭','脑':'腦','狱':'獄','兽':'獸','鸟':'鳥','鱼':'魚','虫':'蟲','猎':'獵','贼':'賊','弯':'彎','锤':'錘','镰':'鐮','带':'帶','烧':'燒','灭':'滅','灯':'燈','炼':'煉','炉':'爐','锻':'鍛','铸':'鑄','钻':'鑽','玛':'瑪','坛':'壇','庙':'廟','馆':'館','楼':'樓','桥':'橋','车':'車','马':'馬','驱':'驅','驰':'馳','冲':'衝','杂':'雜','乱':'亂','断':'斷','毁':'毀','坏':'壞','伤':'傷','愈':'癒','脉':'脈','经':'經','纹':'紋','线':'線','织':'織','丝':'絲','网':'網','罗':'羅','纱':'紗','绸':'綢','锦':'錦','绣':'繡','缝':'縫','纽':'紐','钮':'鈕','铃':'鈴','钟':'鐘','镜':'鏡','锋':'鋒','锐':'銳','钝':'鈍','弹':'彈','炮':'砲','雾':'霧','电':'電','尘':'塵','烟':'煙','炽':'熾','热':'熱','温':'溫','凉':'涼','阴':'陰','阳':'陽','恶':'惡','诅':'詛','祷':'禱','愿':'願','梦':'夢','乐':'樂','欢':'歡','惊':'驚','惧':'懼','忧':'憂','虑':'慮','爱':'愛','恋':'戀','亲':'親','敌':'敵','赏':'賞','罚':'罰','属':'屬','讨':'討','败':'敗','胜':'勝','荣':'榮','誉':'譽','贵':'貴','贱':'賤','买':'買','卖':'賣','钱':'錢','币':'幣','纳':'納','尔':'爾','级':'級','阶':'階','层':'層','帮':'幫','递':'遞','赠':'贈','归':'歸','选':'選','择':'擇','继':'繼','续':'續','实':'實','际':'際','应':'應','该':'該','认':'認','识':'識','记':'記','忆':'憶','阅':'閱','读':'讀','写':'寫','画':'畫','图':'圖','样':'樣','种':'種','类':'類','机':'機','关':'關','开':'開','闭':'閉','锁':'鎖','钥':'鑰'};
+function tcz(x){return String(x==null?'':x).replace(/[\s「」『』“”"'‘’·・。，、！？!?,.：:（）()\[\]【】]/g,'').replace(/[一-鿿]/g,function(c){return TC[c]||c}).toLowerCase()}
+function inBody(name,body){if(!body)return true;var n=tcz(name);return !n||tcz(body).indexOf(n)>=0}
+function csKey(u){return u===G?'主角':(u&&u.name)}
+function csOf(u){var k=csKey(u);return((G&&G.cskill&&G.cskill.list)||[]).filter(function(c){return c.who===k})}
+function csLabel(w){return w==='主角'?(G.name||'主角'):w}
+function csElem(x){x=String(x||'');if(D.CS_ELEMS.indexOf(x)>=0)return x;if(/火|炎|焰|熾|燃|炙/.test(x))return'火';if(/水|冰|霜|雪|潮|浪|泉/.test(x))return'水';if(/風|嵐|颶|旋|疾風/.test(x))return'風';if(/土|岩|石|地裂|砂|沙/.test(x))return'土';return''}
+function csFxOf(x){x=String(x||'');if(D.CS_FX.indexOf(x)>=0)return x;if(/毒/.test(x))return'毒';if(/麻|痺|電|雷/.test(x))return'麻痺';if(/眠|睡|夢|催/.test(x))return'睡眠';if(/縛|綁|鎖|纏|絆|定身|束/.test(x))return'束縛';return'毒'}
+function csGuess(x){x=String(x||'');if(/治|癒|療|回復|恢復|祈|救|再生/.test(x))return'治療';if(/毒|麻|痺|眠|睡|縛|綁|鎖|纏|封|詛|咒縛|定身/.test(x))return'妨礙';if(/鼓舞|祝福|加持|強化|激勵|戰吼|戰歌|士氣|守護/.test(x))return'強化';
+ if(/魔|法|術|咒|球|彈|雷|電|炎|焰|冰|霜|風暴|火|閃光|光線|星/.test(x))return'魔法';if(/斬|擊|拳|踢|刺|劍|刀|槍|突|砍|劈|打|斧|錘|槌|射|箭|爪|牙/.test(x))return'物理';return'探索'}
+function csTpl(c){var key=c.kind;if((c.kind==='魔法'||c.kind==='治療')&&c.target==='全體')key+='全體';else if(c.kind==='妨礙')key='妨礙'+(c.fx||'毒');
+ var T0=D.CUSTOM_SKILL[key]||D.CUSTOM_SKILL['探索'],base=T0.from&&SK[T0.from]?SK[T0.from]:{},o=Object.assign({},base,T0);delete o.from;delete o.names;delete o.elems;
+ if(o.kind==='magic'||o.kind==='magicall')o.elem=c.elem||null;
+ var FXN={poison:'中毒',para:'麻痺',sleep:'睡眠',bind:'束縛'},d;
+ if(o.kind==='phys'&&o.fx)d='單體攻擊，'+(o.fx.p>=.6?'高機率':'有機會')+(FXN[o.fx.k]||'');else if(o.kind==='phys')d='單體 '+o.mult+' 倍傷害';
+ else if(o.kind==='magic')d=(o.elem?o.elem+'屬性':'無屬性')+'魔法，單體';else if(o.kind==='magicall')d=(o.elem?o.elem+'屬性':'無屬性')+'魔法，全體';
+ else if(o.kind==='heal')d='回復一名隊友的生命';else if(o.kind==='healall')d='回復全隊的生命';else if(o.kind==='buff')d='全隊傷害 +25%，持續 '+o.dur+' 回合';else d='劇情用，沒有戰鬥數值';
+ o.n=c.name;o.custom=1;o.d='自創｜'+d+(c.note?'｜'+c.note:'');return o}
+function regCs(c){SK['cs'+c.id]=csTpl(c)}
+function csTaken(n){return Object.keys(SK).some(function(k){return !SK[k].custom&&SK[k].n===n})||D.BONUS.some(function(b){return b.n===n})}
+function csPlan(ev){var n=cut(ev.name,12);if(!n)throw new Error('技能沒有名字');if(csTaken(n))throw new Error('「'+n+'」和現有技能同名');
+ var w=cut(ev.who||ev.owner,12),who='主角',raw='';if(w&&w!=='主角'&&w!==G.name&&!/^(我|你|玩家|自己|主人公)$/.test(w)){if(person(w))who=w;else raw=w}
+ var hint=n+' '+cut(ev.note,40),kind=cut(ev.kind,2);if(D.CS_KINDS.indexOf(kind)<0)kind=csGuess(hint);
+ var p={t:'skill',name:n,who:who,kind:kind,note:cut(ev.note,40)};if(raw)p.whoRaw=raw;
+ if(kind==='魔法'){p.elem=csElem(ev.elem)||csElem(n)}
+ if(kind==='魔法'||kind==='治療')p.target=(/全/.test(String(ev.target||''))||/全體|全隊|風暴|群|範圍|一帶|所有|雨|陣|爆裂|新星/.test(n))?'全體':'單體';
+ if(kind==='妨礙')p.fx=csFxOf(ev.fx||hint);return p}
+function csTxt(p){var t=csTpl(p),dt=p.kind+(p.elem?'・'+p.elem:'')+(p.target==='全體'?'・全體':'')+(p.fx?'・'+p.fx:'');
+ return'自創技能「'+p.name+'」｜'+csLabel(p.who)+'・'+dt+(t.kind==='util'?'（劇情用）':'｜MP '+t.mp)+(p.whoRaw?'（名冊找不到「'+p.whoRaw+'」，先記在你身上）':'')}
+function offerSkill(ev){var p=csPlan(ev),old=G.cskill.list.filter(function(c){return c.who===p.who&&c.name===p.name})[0];
+ if(old){if(p.note&&p.note!==old.note){old.note=p.note;regCs(old);return'更新技能說明：'+p.name}return null}
+ if(G.offers.some(function(o){return o.t==='skill'&&o.name===p.name&&o.who===p.who}))return null;
+ p.id=++G.oid;p.txt=csTxt(p);G.offers.push(p);if(G.offers.length>D.OFFER_MAX)G.offers.shift();tabDot('story');return p.name+'（技能，待你確認）'}
+function csCount(who,util){return G.cskill.list.filter(function(c){return c.who===who&&((c.kind==='探索')===!!util)}).length}
+function csFull(o){var u=o.kind==='探索';return csCount(o.who,u)>=(u?D.CS_UTIL_MAX:D.CS_MAX)}
+function csLearn(o,dropId){if(dropId!=null){var old=G.cskill.list.filter(function(c){return c.id===+dropId})[0];G.cskill.list=G.cskill.list.filter(function(c){return c.id!==+dropId});if(old)delete SK['cs'+old.id]}
+ var c={id:++G.cskill.seq,name:o.name,who:o.who,kind:o.kind,day:G.day};['elem','target','fx','note'].forEach(function(k){if(o[k])c[k]=o[k]});G.cskill.list.push(c);regCs(c);note(csLabel(o.who)+' 學會「'+o.name+'」');return csLabel(o.who)+' 學會「'+o.name+'」'}
+function csRepMenu(o){var u=o.kind==='探索',L=G.cskill.list.filter(function(c){return c.who===o.who&&((c.kind==='探索')===u)});
+ var h='<h3>技能已滿</h3><div class="mut">'+esc(csLabel(o.who))+' 的'+(u?'探索類':'戰鬥類')+'自創技能已經有 '+L.length+' 個。要學「'+esc(o.name)+'」，得先換掉一個：</div>';
+ h+=L.map(function(c){return'<button class="btn wide" data-m="csrep" data-a="'+o.id+':'+c.id+'">換掉「'+esc(c.name)+'」（'+esc(c.kind)+'）</button>'}).join('')+'<button class="btn" data-m="close">先不要</button>';modal(h)}
+function csReplace(a){var q=String(a).split(':'),i=G.offers.findIndex(function(o){return o.id===+q[0]});if(i<0)return;var o=G.offers[i];G.offers.splice(i,1);var msg=csLearn(o,q[1]);persist();closeModal();toast(msg);render()}
+function csHtml(){var L=G.cskill.list;if(!L.length)return'';return'<h4>自創技能</h4>'+L.map(function(c){var t=SK['cs'+c.id]||{};return'<div class="row"><span>✦'+esc(c.name)+'</span><span class="mut">'+esc(csLabel(c.who)+'｜'+c.kind+(c.elem?'・'+c.elem:'')+(c.target==='全體'?'・全體':'')+(c.fx?'・'+c.fx:'')+(t.kind==='util'?'':'｜MP '+t.mp))+'</span></div>'}).join('')}
+// 正文寫了卻沒宣告：只抓有明確句型的
+var MISS_RX=[['物品',/(?:獲得|获得|得到|收下|拿到|接過|接过|交給你|交给你|遞給你|递给你|送給你|送给你|塞給你|塞给你|塞進你|塞进你|贈予|赠予)[^「『。\n]{0,10}[「『]([^」』\n]{1,12})[」』]/g],
+ ['物品',/[把將将][^「『。\n]{0,6}[「『]([^」』\n]{1,12})[」』](?:放到|放進|放进|塞給|塞给|塞進|塞进|交給|交给|遞給|递给|送給|送给|交到|按在|放在)你/g],
+ ['技能',/(?:學會|学会|領悟|领悟|習得|习得|掌握了|悟出|學到|学到)[^「『。\n]{0,10}[「『]([^」』\n]{1,12})[」』]/g],
+ ['同伴',/([一-鿿]{2,6}?)(?:正式|也|終於|终于)?(?:加入了?(?:你們的|你们的|你的)?(?:隊伍|队伍|小隊|小队)|成[為为]了?(?:你的|你們的|你们的)?(?:同伴|隊友|队友))/g]];
+function gearNames(o,a,d){if(!o||typeof o!=='object'||d>3)return;if(typeof o.n==='string')a(o.n);Object.keys(o).forEach(function(k){if(o[k]&&typeof o[k]==='object')gearNames(o[k],a,d+1)})}
+function knownSet(){var s={};function a(x){x=tcz(x);if(x)s[x]=1}
+ Object.keys(G.lore.npc).forEach(a);Object.keys(G.lore.misc).forEach(a);Object.keys(G.variants).forEach(a);G.keep.forEach(function(x){a(x.name)});G.bag.forEach(function(x){a(x.n)});gearNames(G.gear,a,0);
+ G.roster.forEach(function(p){a(p.name)});Object.keys(D.COMP).forEach(a);G.cskill.list.forEach(function(c){a(c.name)});G.offers.forEach(function(o){a(o.name)});
+ Object.keys(SK).forEach(function(k){a(SK[k].n)});Object.keys(ITEM).forEach(function(k){a(ITEM[k].n)});Object.keys(EN).forEach(a);Object.keys(D.CARD||{}).forEach(function(k){a(k+'的卡片');a(k+'卡片')});a(G.name);return s}
+function findMiss(raw){raw=String(raw||'');if(!raw)return[];var K=knownSet(),out=[],seen={};
+ MISS_RX.forEach(function(r){var k=r[0],rx=new RegExp(r[1].source,'g'),m;while((m=rx.exec(raw))){var n=m[1].trim();if(k==='同伴'&&n.lastIndexOf('的')>=0)n=n.slice(n.lastIndexOf('的')+1);if(!n||/[。！？!?，,、…~～\s]/.test(n))continue;
+  if(k==='同伴'&&(/^(她|他|你|我|它|這|那|这|对|對|也|就|便|於是|于是|已經|已经)/.test(n)||n.length<2))continue;var z=tcz(n);if(!z||K[z]||seen[z])continue;
+  if(Object.keys(K).some(function(x){return x.length>=2&&(z.indexOf(x)>=0&&k==='同伴')}))continue;seen[z]=1;out.push({k:k,n:n})}});return out.slice(0,D.MISS_MAX)}
+function missHtml(){var L=ST.miss||[];if(!L.length||G.in||!G.started)return'';
+ return'<div class="card" style="border-color:#7a6430"><b style="color:var(--amb)">🔎 可能漏登</b><div>'+L.map(function(x){return esc(x.k+'：'+x.n)}).join('、')+'</div><div class="mut">正文提到了，但 AI 沒有宣告，手帳還沒記下。</div><div class="btns"><button class="btn sm amb" data-m="fix">請 AI 補登</button><button class="btn sm" data-m="missno">不用了</button></div></div>'}
+function fixAsk(){if(!G.started){toast('請先啟用探索手帳');return}if(G.in){toast('迷宮中不能和 AI 對話');return}if(ST.busy){toast('AI 還在回覆，請稍等');return}
+ post({t:'fill',text:D.FIX_REQ,send:false,keep:false,safe:true});if(!P)toast('（測試模式）已準備補登指令')}
+function fixTail(){var ns=[];function a(x){if(x&&ns.indexOf(x)<0)ns.push(x)}
+ Object.keys(G.lore.npc).forEach(a);Object.keys(G.lore.misc).forEach(a);Object.keys(G.variants).forEach(a);G.keep.forEach(function(x){a(x.name)});G.bag.forEach(function(x){if(x.by)a(x.n)});Object.keys(G.guests).forEach(a);G.cskill.list.forEach(function(c){a(c.name)});G.offers.forEach(function(o){a(o.name)});
+ return'\n（這是【補登】回合：不要寫時空列、正文、行動按鈕或狀態欄，也不要推進劇情或時間。只回頭檢查你上一則回覆的正文，把裡面新出現、但沒有宣告的東西，用 ```isk 區塊補上宣告，格式：'+nwSpec()+'。手帳已經記得：'+(ns.slice(-60).join('、')||'（還沒有）')+'，這些不要重複。沒有可補的，就只回「無需補登」。）'}
+function nwSpec(){return'新人物 {"type":"npc","name":"名字","who":"身分","where":"在哪裡"}；地點或傳聞 {"type":"lore","name":"名稱","text":"一句說明"}；送東西 {"type":"gift","name":"物品名","kind":"武器|防具|飾品|回復藥|解毒藥|卡片|納爾|物品","n":數量,"from":"誰給的"}（數值由手帳換算，玩家確認才入帳，正文不要寫數值）；新魔物 {"type":"monster","name":"名字","like":"最像的現有魔物"}；想加入的新同伴 {"type":"ally_join","name":"名字","role":"前衛|斥候|治療|魔法","race":"種族","who":"來歷"}（玩家確認才加入）；新技能 {"type":"skill","name":"技能名","who":"主角或同伴的名字","kind":"物理|魔法|治療|強化|妨礙|探索","elem":"火|水|風|土（可省略）","target":"單體|全體"}（玩家確認才學會，威力由手帳換算，正文不要寫數值；和職業技能同名的不收）'}
+var REP_OK=['npc','lore','gift','monster','ally_join','skill'];
 function apply(ev){var t=ev&&ev.type;
  switch(t){
  case'points':{var n=clamp(parseInt(ev.n,10)||0,-300,300);G.pts=Math.max(0,G.pts+n);return(n>=0?'+':'')+n+' 納爾'}
  case'hp':{var d=clamp(parseInt(ev.n,10)||0,-30,30);G.hp=clamp(G.hp+d,1,mhp());return'生命 '+(d>=0?'+':'')+d}
  case'gift':{var k=String(ev.item||''),nn=clamp(parseInt(ev.n,10)||1,1,2);if(!ev.kind&&(k==='potion'||k==='fire')){G.items[k]+=nn;return itemName(k)+'×'+nn}return offerGift(ev)}
  case'npc':return addNpc(ev);
+ case'skill':return offerSkill(ev);
  case'lore':return addLore(ev);
  case'monster':{var vn=addVariant(ev);return vn?'記下魔物：'+vn:null}
  case'go':{if(G.in)return null;if(LOC[ev.place]){G.loc=ev.place;return'前往'+LOC[ev.place]}throw new Error('未知地點')}
@@ -1043,12 +1115,14 @@ function apply(ev){var t=ev&&ev.type;
 function parseLoose(txt){txt=String(txt||'').trim().replace(/^```\s*isk\s*/i,'').replace(/```\s*$/,'').trim();
  try{return JSON.parse(txt)}catch(e){}try{return JSON.parse(txt.replace(/,\s*([}\]])/g,'$1').replace(/[“”]/g,'"'))}catch(e){}
  var m=txt.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0].replace(/,\s*([}\]])/g,'$1'))}catch(e){}}return null}
-function ingest(text){if(!G.started)return{status:'nosave',msg:'探索手帳尚未啟用'};
+function ingest(text,body){if(!G.started)return{status:'nosave',msg:'探索手帳尚未啟用'};
  var h=djb(String(text))+':'+String(text).length;if(G.processed.indexOf(h)>=0)return{status:'done',msg:'已處理過'};
  var o=parseLoose(text);if(!o)return{status:'error',msg:'看不懂這段資料'};
  var evs=Array.isArray(o)?o:(o.events||(o.type?[o]:[]));var done=[],bad=[];
  var PR=G.postRes;if(PR)evs=evs.filter(function(ev){var t=ev&&ev.type,n=parseInt(ev&&ev.n,10);if(t==='hp'&&n<0){bad.push('略過重複的扣血（戰鬥傷害已在手帳算過）');return false}if(t==='points'&&n===PR.pts&&n>0){bad.push('略過重複的納爾（戰利品已入帳）');PR.pts=-1;return false}return true});G.postRes=null;
- evs.forEach(function(ev){try{var r=apply(ev);if(r)done.push(r)}catch(x){bad.push(String(x.message||x))}});
+ if(G.repair)evs=evs.filter(function(ev){var t=ev&&ev.type;if(REP_OK.indexOf(t)>=0)return true;bad.push('補登回合不收 '+t);return false});
+ var oid0=G.oid|0;evs.forEach(function(ev){try{var r=apply(ev);if(r)done.push(r)}catch(x){bad.push(String(x.message||x))}});
+ if(body)G.offers.forEach(function(o){if(o.id>oid0&&!inBody(o.name,body))o.warn=1});
  G.processed.push(h);if(G.processed.length>200)G.processed.shift();persist();render();
  var msg=done.join('；')+(bad.length?'（略過：'+bad.join('、')+'）':'');if(msg)toast('探索手帳更新：'+msg);return{status:'done',msg:msg}}
 
@@ -1075,16 +1149,17 @@ function tailFor(){var t='\n（以上是探索手帳資料：數值以此為準�
  t+='如果是【夜晚】：寫當晚和指定同伴在指定地點的相處，再寫到隔天早上；留守產出與數字照紀錄，不要改。';
  t+='招募：只有「可以招募」清單裡的人能用 ally_join 加入。「還沒遇到的同伴」清單裡的人，這次不能出場、也不能被別人提起；劇情需要新面孔或應徵的隊友時，自己創造新角色。契約：個人事件寫完時輸出 {"type":"ally","name":"名字","story":1 或 2}；只有「下一階段」的條件都打勾時，才能輸出 bond 升一階，否則手帳會拒絕。';
  t+='【時間】手帳目前是第 '+G.day+' 天。日期只在玩家於手帳按「結束這一天」之後推進：除了【夜晚】紀錄，這次回覆都維持在第 '+G.day+' 天之內，可以寫到當天稍晚，但不要寫隔天、第二天早上或「幾天後」。玩家說要睡覺或休息時，寫到入睡前就停，並在按鈕放「結束這一天（在手帳選今晚和誰度過）」。';
- t+='【新東西】可以自由創造新的人物、地點、物品、魔物與同伴，但出現時要在 ```isk 區塊宣告，手帳才記得住（這一回合正文裡第一次出現的有名字的人、委託或傳聞、交到玩家手上的東西，每一樣都要宣告）：新人物 {"type":"npc","name":"名字","who":"身分","where":"在哪裡"}；地點或傳聞 {"type":"lore","name":"名稱","text":"一句說明"}；送東西 {"type":"gift","name":"物品名","kind":"武器|防具|飾品|回復藥|解毒藥|卡片|納爾|物品","n":數量,"from":"誰給的"}（數值由手帳換算，玩家確認才入帳，正文不要寫數值）；新魔物 {"type":"monster","name":"名字","like":"最像的現有魔物"}；想加入的新同伴 {"type":"ally_join","name":"名字","role":"前衛|斥候|治療|魔法","race":"種族","who":"來歷"}（玩家確認才加入）。資料裡的「人物誌」「見聞」「記下的魔物」「隨身物品」是之前出現過的，請沿用，不要改設定。';
+ t+='【新東西】可以自由創造新的人物、地點、物品、魔物、同伴與技能，但出現時要在 ```isk 區塊宣告，手帳才記得住（這一回合正文裡第一次出現的有名字的人、委託或傳聞、交到玩家手上的東西、玩家或同伴新學會的招式，每一樣都要宣告）：'+nwSpec()+'。送東西、新同伴、新技能的名字一定要寫進正文（用「」括起來），手帳會對照正文。資料裡的「人物誌」「見聞」「記下的魔物」「隨身物品」「自創技能」是之前出現過的，請沿用，不要改設定。';
  t+='敵人撲上來時，正文停在開打前，可以用 ```isk 程式碼區塊輸出 battle 事件，不可自己把戰鬥寫完。買賣、補給與裝備強化只能由玩家在探索手帳操作，不可代寫。）';return t}
-function arm(){if(!G.started){post({t:'arm',off:true});post({t:'pre',obj:compact(),tail:tailFor()});return}if(G.in&&!G.dead){post({t:'arm',off:true});return}post({t:'arm',obj:compact(),tail:tailFor()})}
+function arm(){if(!G.started){post({t:'arm',off:true});post({t:'pre',obj:compact(),tail:tailFor()});return}if(G.in&&!G.dead){post({t:'arm',off:true});return}post({t:'arm',obj:compact(),tail:tailFor()});post({t:'armRepair',tail:fixTail()})}
 var FORM=null;
 function formFill(t){if(G.started||!t)return;var m=String(t).match(/你的名字[：:]\s*([^\n]+)/);if(!m)return;var nm=m[1].trim().slice(0,12);if(!nm||FORM===nm)return;FORM=nm;G.name=nm;var el=$('su-name');if(el&&!el.value)el.value=nm;toast('已帶入開局表單的名字：'+nm)}
 window.addEventListener('message',onHostMsg);
 function onHostMsg(e){var d=e.data;if(!P||e.source!==P||!d||d.lt!==1)return;if(!BOOTED){QUEUE.push(e);return}
  if(d.t==='conv'){onConv(String(d.id||''),d.u|0);return}
- if(d.t==='events'){var r=ingest(d.text);if(r.status!=='nosave'&&r.msg){String(r.msg).split(/[；;]/).forEach(function(x){x=x.trim();if(x&&ST.evs.indexOf(x)<0)ST.evs.push(x)});if(ST.evs.length>6)ST.evs=ST.evs.slice(-6);if(TAB==='story')render()}post({t:'ingested',id:d.id,status:r.status,msg:r.msg})}
+ if(d.t==='events'){var r=ingest(d.text,d.body);if(r.status!=='nosave'&&r.msg){String(r.msg).split(/[；;]/).forEach(function(x){x=x.trim();if(x&&ST.evs.indexOf(x)<0)ST.evs.push(x)});if(ST.evs.length>6)ST.evs=ST.evs.slice(-6);if(TAB==='story')render()}post({t:'ingested',id:d.id,status:r.status,msg:r.msg})}
  else if(d.t==='form')formFill(d.text);
+ else if(d.t==='repair'){G.repair={sid:ST.id,at:Date.now()};ST.miss=[];persist();if(TAB==='story')render()}
  else if(d.t==='consumed'){G.turns=(G.turns|0)+1;G.notes=[];persist()}
  else if(d.t==='fillres'){toast(d.s);if(/找不到/.test(d.s||'')){ST.busy=false;if(TAB==='story')render()}}
  else if(d.t==='story')storyPush(d);
@@ -1101,7 +1176,7 @@ function chips(){if(!G.started){$('chips').innerHTML='<span class="chip">尚未�
  c+='<span class="chip">'+(G.in?FL[G.f].n:LOC[G.loc])+'</span>';if(G.dead)c='<span class="chip bad">本局結束</span>'+c;$('chips').innerHTML=c}
 function avatarHtml(p){var ch=esc((p&&p.name||'?').slice(0,1));return'<div class="av">'+ch+'</div>'}
 // ===== 劇情頁 =====
-function storyHtml(){var h='<div class="sv">'+offersHtml();if(!G.in&&(G.turns|0)>=D.LONG_CHAT&&((G.turns|0)-(G.turnsAtStory|0))>=D.LONG_CHAT)h+='<div class="card" style="border-color:#7a6430"><b style="color:var(--amb)">📜 這個對話已經 '+G.turns+' 回合</b><div class="mut">對話太長，AI 容易忘記前面的事。建議先請 AI 整理劇情存檔，再開一個新對話接續。</div><button class="btn amb wide" data-m="storyask">請 AI 整理劇情存檔</button></div>';
+function storyHtml(){var h='<div class="sv">'+offersHtml()+missHtml();if(!G.in&&(G.turns|0)>=D.LONG_CHAT&&((G.turns|0)-(G.turnsAtStory|0))>=D.LONG_CHAT)h+='<div class="card" style="border-color:#7a6430"><b style="color:var(--amb)">📜 這個對話已經 '+G.turns+' 回合</b><div class="mut">對話太長，AI 容易忘記前面的事。建議先請 AI 整理劇情存檔，再開一個新對話接續。</div><button class="btn amb wide" data-m="storyask">請 AI 整理劇情存檔</button></div>';
  if(!G.in)h+='<figure class="s-pic"><img src="'+IMG_BASE+'loc/isk_loc_'+esc(G.loc)+'.webp" alt="" onerror="this.parentNode.remove()"></figure>';
  if(!ST.blocks.length)h+='<div class="card mut">這裡會顯示聊天裡最新一則 AI 回覆。送出你的行動後，等一下就會出現。<br>（也可以隨時按右上「回聊天」用原本的畫面。）</div>';
  var btns=[];
@@ -1129,12 +1204,13 @@ function sbarHtml(){if(BT)return'<div class="mut">戰鬥中：打完後結果會
  if(bpv('warp'))en+='<button class="btn wide" data-act="warpAsk"'+(ST.busy?' disabled':'')+' style="margin:0 0 8px">✨ Warp 直接進入迷宮（MP '+warpCost()+'）</button>';
  return lo+en+'<div class="s-bar"><textarea id="s-in" placeholder="寫下你想做的事、想說的話…（Shift+Enter 送出）">'+esc(STdraft)+'</textarea><button class="btn amb" data-act="storySend"'+(ST.busy?' disabled':'')+'>送出</button></div>'}
 function bindStory(){var t=$('s-in');if(t){t.oninput=function(){STdraft=t.value};t.onkeydown=function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey||e.shiftKey)&&!e.isComposing){e.preventDefault();ACT.storySend()}}}}
-function storyPush(d){grabStory(d);ST.blocks=(d.blocks||[]).map(function(b){if(b.k!=='btn')return b;var t=String(b.t||'').split('\n')[0].replace(/[<>]/g,'').trim().slice(0,40),s2=String(b.s||'').trim();if(!s2||s2.length>120||/[<>]|hc-|title=|bg=/.test(s2))s2=t;return{k:'btn',t:t,s:s2}}).filter(function(b){return b.k!=='btn'||b.t});ST.id=d.id;ST.busy=!!d.busy;ST.lastD=d;
+function storyPush(d){if(G.repair&&d.id!==G.repair.sid&&!G.in){ST.id=d.id;ST.lastD=d;ST.busy=!!d.busy;if(!d.busy){G.ls=d.id;G.repair=null;var m0=/無需補登|无需补登/.test(String(d.raw||''))?'補登：AI 說沒有要補的':'補登完成';if(ST.evs.indexOf(m0)<0)ST.evs.push(m0);persist()}if(TAB==='story'){var v0=$('view'),k0=v0.scrollTop;render();v0.scrollTop=k0}else tabDot('story');return}
+ grabStory(d);ST.blocks=(d.blocks||[]).map(function(b){if(b.k!=='btn')return b;var t=String(b.t||'').split('\n')[0].replace(/[<>]/g,'').trim().slice(0,40),s2=String(b.s||'').trim();if(!s2||s2.length>120||/[<>]|hc-|title=|bg=/.test(s2))s2=t;return{k:'btn',t:t,s:s2}}).filter(function(b){return b.k!=='btn'||b.t});ST.id=d.id;ST.busy=!!d.busy;ST.lastD=d;
  if(!d.busy&&G.started&&!G.in&&!BT&&G.ls!==d.id){var st0=null,hasGo=/"type"\s*:\s*"go"/.test(String(d.raw||''))||!!G.pmove;G.pmove=null;ST.blocks.forEach(function(b){if(!st0&&b.k==='st')st0=b});
   if(st0&&!hasGo){var AL=D.LOC_ALIAS,hit=null,hl=0;
    String(st0.t).split(/[｜|]/).forEach(function(p){p=p.trim();Object.keys(AL).forEach(function(k){AL[k].forEach(function(a){if(p.indexOf(a)>=0&&a.length>hl){hit=k;hl=a.length}})})});
    if(hit&&hit!==G.loc){G.loc=hit;var m0='前往'+LOC[hit];if(ST.evs.indexOf(m0)<0)ST.evs.push(m0)}}
-  G.ls=d.id;persist()}
+  G.ls=d.id;ST.miss=findMiss(String(d.raw||''));persist()}
  if(TAB==='story'){var v=$('view'),keep=v.scrollTop;render();v.scrollTop=keep}else{tabDot('story');render()}}
 function ENTER(t){t=String(t||'');if(t.length>40||/[？?]|問/.test(t))return false;return (/(黑牆|迷宮|牆裡|裡面)/.test(t)&&/(進去|進入|走進|踏進|按上|穿過|跨進|鑽進|下去)/.test(t))||/(然後|就|一起)?(進去|進入)[。！!]?$/.test(t)}
 var DESC=/^(我)?(要|想|準備|打算|現在就|這就|先|直接)*(就)?(下|進入|進|走進|走下)(到|去|入)?(迷宮|黑牆|地下)(去|了)?[。！!]?$/;
@@ -1163,7 +1239,7 @@ function statHtml(){var h=G.in?'':dayCard(),s=st(G);
    (i!==0?'<button class="btn sm" data-act="job" data-arg="'+j+':first"'+lockJ+'>設為第一職業</button>':'')+(i<0?'<button class="btn sm" data-act="job" data-arg="'+j+':on"'+lockJ+'>啟用</button>':i>0?'<button class="btn sm" data-act="job" data-arg="'+j+':off"'+lockJ+'>停用</button>':'')+'</div>'}
   else h+='<div class="jobr off">🔒 <b>'+J.n+'</b><div class="mut">取得條件：'+condText(J.cond)+'</div></div>'});
  h+='</div>';
- h+='<h3>技能（來自啟用中的職業）</h3><div class="card">'+(unitSkills(G).map(function(k){var s2=SK[k];return'<div class="row"><span>'+s2.n+'（MP '+s2.mp+'）</span><span>'+(s2.d||'')+'</span></div>'}).join('')||'<div class="mut">還沒有技能。</div>')+'</div>';
+ h+='<h3>技能（來自啟用中的職業）</h3><div class="card">'+(unitSkills(G).map(function(k){var s2=SK[k];return'<div class="row"><span>'+(s2.custom?'✦':'')+s2.n+(s2.kind==='util'?'（劇情用）':'（MP '+s2.mp+'）')+'</span><span>'+(s2.d||'')+'</span></div>'}).join('')||'<div class="mut">還沒有技能。</div>')+'</div>';
  h+='<h3>隊伍（'+(G.party.length+1)+'/'+(D.PARTY_MAX+1)+'）</h3><div class="mut">前衛、後衛各最多 '+D.ROW_MAX+' 人。近戰的敵人只打得到前衛；站後衛用近戰武器攻擊，傷害只有六成。</div><div class="card">'+members().map(memberRow).join('')+'</div>';
  var others=G.roster.filter(function(r){return G.party.indexOf(r.name)<0});if(others.length)h+='<h3>待命的同伴</h3><div class="card">'+others.map(waitRow).join('')+'</div>';
  h+=loreHtml();
@@ -1366,7 +1442,7 @@ function frame(t){var dt=Math.min(.05,(t-last)/1000);last=t;var k=1-Math.exp(-dt
 render();KS.ready.then(boot,boot);
 requestAnimationFrame(frame);
 window.LTP={ingest:ingest,state:function(){return G},ver:VER};
-window.__t={offerGift:offerGift,offerGuest:offerGuest,acceptOffer:acceptOffer,declineOffer:declineOffer,addNpc:addNpc,addLore:addLore,addVariant:addVariant,addMenu:addMenu,addGo:addGo,giftPlan:giftPlan,loreForAI:loreForAI,regGuest:regGuest,sfLevel:sfLevel,bootNow:boot,booted:function(){return BOOTED},KS:function(){return KS},onConv:onConv,cvSave:cvSave,cvGet:cvGet,cvIdx:cvIdx,cvSwitch:cvSwitch,cvAttach:cvAttach,cvRestart:cvRestart,grabStory:grabStory,resumeText:resumeText,storyAsk:storyAsk,bakLoad:bakLoad,onHostMsg:onHostMsg,QUEUE:function(){return QUEUE},endDay:endDay,nightMenu:nightMenu,payDebt:payDebt,buyRoom:buyRoom,sellCard:sellCard,recruitOk:recruitOk,recruitable:recruitable,setFlag:setFlag,apply:apply,bondBlock:bondBlock,revealPart:revealPart,sleepLoc:sleepLoc,craft:craft,fuse:fuse,equip:equip,unequip:unequip,cardFx:cardFx,newGear:newGear,dropCards:dropCards,findGear:findGear,gearMenu:gearMenu,fuseMenu2:fuseMenu2,fixSave:fixSave,sf:startFloors,stat:enemyStat,ui:function(k){TAB=k;DGMODE=null;render();return $('view').innerHTML+$('sbar').innerHTML},ask:function(){ACT.enterAsk();return $('mbox').innerHTML},spring:function(){springMenu();return $('mbox').innerHTML},modalHtml:function(){return $('mbox').innerHTML},up:upgrade,buy:buy,bpChange:bpChange,bpPreset:bpPreset,bpTotal:bpTotal,bpLeft:bpLeft,bpSpent:bpSpent,grantJobs:grantJobs,jobAct:jobAct,warpOut:warpOut,walkHome:walkHome,price:price,jobNeed:jobNeed,healP:healPlayer,setCompJob:setCompJob,unitSkills:unitSkills,warpAsk:warpAsk,join:joinParty,add:addComp,setRow:setRow,st:st,members:members,act2:function(k,a){return ACT[k](a)},face:function(t){G.turn=t;turn=t;tang=ang=-Math.PI/2+t*Math.PI/2},put:function(x,y){G.x=x;G.y=y;px=tx=x+.5;py=ty=y+.5},FL:FL,G:function(){return G},cmd:cmd,BT:function(){return BT},enter:enterDungeon,exit:exitDungeon,ef:enterFloor,fd:fd,startBattle:startBattle,fast:function(){window.__fast=1},summary:summary,ingest:ingest,act:act,compact:compact,tail:tailFor,storySay:storySay,sp:storyPush,sbar:sbarHtml,CUR:function(){return CUR}};
+window.__t={offerSkill:offerSkill,csPlan:csPlan,csReplace:csReplace,csOf:csOf,findMiss:findMiss,missHtml:missHtml,fixTail:fixTail,fixAsk:fixAsk,tcz:tcz,inBody:inBody,ST:function(){return ST},offerGuest:offerGuest,acceptOffer:acceptOffer,declineOffer:declineOffer,addNpc:addNpc,addLore:addLore,addVariant:addVariant,addMenu:addMenu,addGo:addGo,giftPlan:giftPlan,loreForAI:loreForAI,regGuest:regGuest,sfLevel:sfLevel,bootNow:boot,booted:function(){return BOOTED},KS:function(){return KS},onConv:onConv,cvSave:cvSave,cvGet:cvGet,cvIdx:cvIdx,cvSwitch:cvSwitch,cvAttach:cvAttach,cvRestart:cvRestart,grabStory:grabStory,resumeText:resumeText,storyAsk:storyAsk,bakLoad:bakLoad,onHostMsg:onHostMsg,QUEUE:function(){return QUEUE},endDay:endDay,nightMenu:nightMenu,payDebt:payDebt,buyRoom:buyRoom,sellCard:sellCard,recruitOk:recruitOk,recruitable:recruitable,setFlag:setFlag,apply:apply,bondBlock:bondBlock,revealPart:revealPart,sleepLoc:sleepLoc,craft:craft,fuse:fuse,equip:equip,unequip:unequip,cardFx:cardFx,newGear:newGear,dropCards:dropCards,findGear:findGear,gearMenu:gearMenu,fuseMenu2:fuseMenu2,fixSave:fixSave,sf:startFloors,stat:enemyStat,ui:function(k){TAB=k;DGMODE=null;render();return $('view').innerHTML+$('sbar').innerHTML},ask:function(){ACT.enterAsk();return $('mbox').innerHTML},spring:function(){springMenu();return $('mbox').innerHTML},modalHtml:function(){return $('mbox').innerHTML},up:upgrade,buy:buy,bpChange:bpChange,bpPreset:bpPreset,bpTotal:bpTotal,bpLeft:bpLeft,bpSpent:bpSpent,grantJobs:grantJobs,jobAct:jobAct,warpOut:warpOut,walkHome:walkHome,price:price,jobNeed:jobNeed,healP:healPlayer,setCompJob:setCompJob,unitSkills:unitSkills,warpAsk:warpAsk,join:joinParty,add:addComp,setRow:setRow,st:st,members:members,act2:function(k,a){return ACT[k](a)},face:function(t){G.turn=t;turn=t;tang=ang=-Math.PI/2+t*Math.PI/2},put:function(x,y){G.x=x;G.y=y;px=tx=x+.5;py=ty=y+.5},FL:FL,G:function(){return G},cmd:cmd,BT:function(){return BT},enter:enterDungeon,exit:exitDungeon,ef:enterFloor,fd:fd,startBattle:startBattle,fast:function(){window.__fast=1},summary:summary,ingest:ingest,act:act,compact:compact,tail:tailFor,storySay:storySay,sp:storyPush,sbar:sbarHtml,CUR:function(){return CUR}};
 })();
 </script>
 </body>

@@ -485,6 +485,93 @@ console.log('5 個分頁 × 8 個地點、入口選層、入口小房間：已�
   { const gg = T.G(); gg.loc = 'smith'; T.act2('goLoc', 'hguild'); sandbox.__t && 0;
     T.sp({ id: 'm4c', blocks: [{ k: 'st', t: '第 1 天｜黃昏｜灰榆鎮・殘火工坊｜晴' }], raw: '' }); ok(gg.loc === 'hguild', '玩家按地點後，下一則回覆的時空列不該把位置改回去');
     T.sp({ id: 'm4d', blocks: [{ k: 'st', t: '第 1 天｜夜｜灰榆鎮・旅館｜晴' }], raw: '' }); ok(gg.loc === 'inn', '再下一則照常用時空列'); }
+  console.log('== M3-8 自創技能、補登、正文比對 ==');
+  { T.act2('doReset'); const g8 = T.G(); g8.started = true; g8.tourDone = true; g8.name = '阿哲'; T.fixSave(); g8.loc = 'inn'; g8.pts = 0; T.add('葛蕾妲'); T.join('葛蕾妲');
+    const ing8 = (evs, body) => T.ingest('```isk\n' + JSON.stringify({ protocol: 'isekai/v1', events: evs }) + '\n```' + Math.random(), body);
+    // 宣告 → 待確認 → 收下
+    let r = ing8([{ type: 'skill', name: '雷鳴斬', who: '主角', kind: '物理', note: '把雷之卷軸灌進劍身' }]);
+    ok(g8.offers.some(o => o.t === 'skill' && o.name === '雷鳴斬') && !T.csOf(g8).length, '技能先待確認：' + r.msg);
+    ok(/自創技能「雷鳴斬」/.test(T.ui('story')), '劇情頁顯示技能待確認');
+    T.acceptOffer(g8.offers.find(o => o.name === '雷鳴斬').id);
+    const c1 = T.csOf(g8)[0]; ok(c1 && c1.name === '雷鳴斬', '收下後學會');
+    const sk1 = D.SKILL['cs' + c1.id]; ok(sk1 && sk1.kind === 'phys' && sk1.mult === D.SKILL.str.mult && sk1.mp === D.SKILL.str.mp, '物理套強擊，威力相同');
+    ok(T.unitSkills(g8).indexOf('cs' + c1.id) >= 0, '出現在主角技能清單');
+    // 五種類型的換算
+    const kinds = [['冰晶槍', '魔法', { elem: '水' }, 'magic', 'fireball'], ['烈焰雨', '魔法', { target: '全體', elem: '火' }, 'magicall', 'fstorm'], ['月光癒', '治療', {}, 'heal', 'mend'], ['戰歌', '強化', {}, 'buff', 'cheer'], ['夢魘針', '妨礙', { fx: '睡眠' }, 'phys', 'needle']];
+    T.join && 0;
+    kinds.forEach(([n, k, ex, kd, from], i) => { const who = i < 2 ? '主角' : '葛蕾妲'; ing8([Object.assign({ type: 'skill', name: n, who, kind: k }, ex)]); const o = g8.offers.find(x => x.name === n); if (o) T.acceptOffer(o.id); });
+    const L = g8.cskill.list; const byN = n => D.SKILL['cs' + (L.find(c => c.name === n) || {}).id] || {};
+    ok(byN('冰晶槍').kind === 'magic' && byN('冰晶槍').elem === '水' && byN('冰晶槍').base === D.SKILL.fireball.base, '單體魔法套火球、屬性照宣告');
+    ok(byN('烈焰雨').kind === 'magicall' && byN('烈焰雨').base === D.SKILL.fstorm.base, '全體魔法套火焰風暴');
+    ok(byN('月光癒').kind === 'heal' && byN('月光癒').scale === D.SKILL.mend.scale, '治療套手當');
+    ok(byN('戰歌').kind === 'buff' && byN('戰歌').dur === D.SKILL.cheer.dur, '強化套鼓舞');
+    ok(byN('夢魘針').fx && byN('夢魘針').fx.k === 'sleep', '妨礙睡眠');
+    const gr = g8.roster.find(p => p.name === '葛蕾妲'); ok(T.unitSkills(gr).some(k => D.SKILL[k].n === '月光癒'), '同伴也能持有自創技能');
+    // 猜類型、無屬性
+    ing8([{ type: 'skill', name: '星屑之雨', who: '主角' }]); const og = g8.offers.find(o => o.name === '星屑之雨'); ok(og && og.kind === '魔法' && og.target === '全體', '沒寫類型時從名字猜：' + (og && og.kind + og.target));
+    // 上限 3：第 3 個可以，第 4 個要換掉
+    T.declineOffer(og.id); ok(T.csOf(g8).filter(c => c.kind !== '探索').length === 3, '主角三個戰鬥類（雷鳴斬、冰晶槍、烈焰雨）');
+    ing8([{ type: 'skill', name: '旋風腿', who: '主角', kind: '物理' }]); const o4 = g8.offers.find(o => o.name === '旋風腿');
+    T.acceptOffer(o4.id); ok(/技能已滿/.test(T.modalHtml()) && g8.offers.some(o => o.name === '旋風腿'), '滿了先問要換掉哪個');
+    T.csReplace(o4.id + ':' + c1.id); ok(!T.csOf(g8).some(c => c.name === '雷鳴斬') && T.csOf(g8).some(c => c.name === '旋風腿') && T.csOf(g8).length === 3, '換掉後仍是三個');
+    // 探索類不佔戰鬥名額
+    ing8([{ type: 'skill', name: '尋寶直覺', who: '主角', kind: '探索' }]); T.acceptOffer(g8.offers.find(o => o.name === '尋寶直覺').id);
+    ok(T.csOf(g8).length === 4 && !/技能已滿/.test(T.modalHtml().replace(/技能已滿[\s\S]*/, '') + ''), '探索類另計');
+    ok(T.unitSkills(g8).every(k => D.SKILL[k].kind !== 'util' || D.SKILL[k].custom) && !T.compact()['技能'].includes('尋寶直覺'), '探索類不出現在戰鬥技能');
+    // 同名職業技能拒絕；同名再宣告只更新說明
+    r = ing8([{ type: 'skill', name: '強擊', who: '主角' }]); ok(/同名/.test(r.msg) && !g8.offers.some(o => o.name === '強擊'), '和職業技能同名要拒絕：' + r.msg);
+    r = ing8([{ type: 'skill', name: '旋風腿', who: '主角', note: '轉身三圈' }]); ok(/更新技能說明/.test(r.msg) && !g8.offers.some(o => o.name === '旋風腿'), '同名只更新說明');
+    // 找不到擁有者 → 記在主角
+    ing8([{ type: 'skill', name: '影縫', who: '不存在的人', kind: '妨礙' }]); const ow = g8.offers.find(o => o.name === '影縫'); ok(ow && ow.who === '主角' && /找不到/.test(ow.txt), '擁有者不明時記在主角並註明');
+    T.declineOffer(ow.id);
+    // 附給 AI、tail
+    ok(/自創技能/.test(JSON.stringify(T.compact())) && /月光癒/.test(JSON.stringify(T.compact())), '自創技能附給 AI');
+    ok(/"type":"skill"/.test(T.tail()) && /用「」括起來/.test(T.tail()), 'tail 有 skill 格式與正文要寫名字');
+    // 存檔讀回
+    const sv = JSON.stringify(g8); T.act2('doReset'); const back = JSON.parse(sv); T.G() && Object.assign(T.G(), back); T.fixSave();
+    const g9 = T.G(); ok(T.csOf(g9).some(c => c.name === '旋風腿') && T.unitSkills(g9).some(k => D.SKILL[k].n === '旋風腿'), '讀回存檔後自創技能可用');
+    // 戰鬥中使用
+    g9.loc = 'hgate'; T.enter(1); flush(); g9.mp = 30;
+    const csid = 'cs' + T.csOf(g9).find(c => c.name === '旋風腿').id;
+    T.startBattle({ type: 'mon', id: 'cs', foes: [D.FL[1].mons[0]], ctx: 'dg' }); const mp0 = T.BT().party[0].mp; T.cmd(csid, 0);
+    const B = T.BT(); ok(B && (B.party[0].mp === mp0 - D.SKILL[csid].mp || B.over), '戰鬥中可用自創技能（MP ' + mp0 + '→' + (B && B.party[0].mp) + '）');
+    let nb = 0; while (T.BT() && !T.BT().over && nb++ < 200) T.cmd('atk', 0); flush(); T.act2 && 0;
+    T.exit && T.exit(); flush(); g9.in = false;
+    // 手動補登技能
+    T.addMenu('skill'); ok(/誰的技能/.test(T.modalHtml()), '手動補登有技能');
+    document_set('ad-n', '手刀'); document_set('ad-o', '葛蕾妲'); document_set('ad-k2', '物理'); document_set('ad-e', ''); document_set('ad-t', '單體'); document_set('ad-x', '毒'); document_set('ad-w', '');
+    T.addGo('skill'); ok(/技能已滿/.test(T.modalHtml()), '葛蕾妲已滿三個，手動補登也要先選換掉哪個');
+    const om = g9.offers.find(o => o.name === '手刀'); const drop = T.csOf(g9.roster.find(p => p.name === '葛蕾妲'))[0]; T.csReplace(om.id + ':' + drop.id); ok(g9.cskill.list.some(c => c.name === '手刀' && c.who === '葛蕾妲'), '換掉後學會手刀');
+    T.addMenu('skill'); document_set('ad-n', '強擊'); T.addGo('skill'); ok(!g9.cskill.list.some(c => c.name === '強擊'), '手動補登也擋同名');
+    // 正文比對
+    T.closeModal && T.closeModal();
+    ing8([{ type: 'gift', name: '銀月短劍', kind: '武器' }, { type: 'gift', name: '幽靈戒指', kind: '飾品' }], '老人把「銀月短劍」交給你。');
+    ok(!g9.offers.find(o => o.name === '銀月短劍').warn && g9.offers.find(o => o.name === '幽靈戒指').warn, '正文沒提到的標警示');
+    ok(/正文沒提到/.test(T.ui('story')), '劇情頁顯示警示');
+    ing8([{ type: 'skill', name: '雷鸣斩', who: '主角', kind: '物理' }], '你終於學會了「雷鳴斬」。'); ok(!g9.offers.find(o => o.name === '雷鸣斩').warn, '繁簡不同也算有提到');
+    ing8([{ type: 'gift', name: '無正文', kind: '物品' }]); ok(!g9.offers.find(o => o.name === '無正文').warn, '沒有正文資料時不判定');
+    // 漏登偵測
+    const miss = T.findMiss('鐵匠把一把「赤銅匕首」塞給你，說：「拿去吧。」你也學會了「回旋踢」。新來的獵人莉亞正式加入隊伍。她收下了你的錢，「謝謝。」\n你得到「銀月短劍」。');
+    const mn = miss.map(x => x.n); ok(mn.includes('回旋踢') && mn.some(x => /莉亞$/.test(x)) && !mn.includes('銀月短劍') && !mn.some(x => /謝謝/.test(x)), '漏登偵測：' + JSON.stringify(miss));
+    ok(T.findMiss('他获得了「黑曜石」。你学会了「影步」。').length === 2, '簡體句型也抓得到');
+    ok(T.findMiss('葛蕾妲正式加入隊伍。').length === 0, '已在名冊的不報');
+    ok(T.findMiss('鐵匠把「赤銅匕首」塞給你。').some(x => x.n === '赤銅匕首'), '「把…塞給你」句型也抓得到');
+    T.sp({ id: 'm8a', blocks: [{ k: 'p', t: '你學會了「疾走」。' }], raw: '你學會了「疾走」。' }); ok(/可能漏登/.test(T.ui('story')) && /疾走/.test(T.ui('story')), '劇情頁顯示可能漏登');
+    // 補登回合
+    // 補登回合（載入器的 repair 訊號在這裡直接模擬）
+    const ST = T.ST(), blk0 = JSON.stringify(ST.blocks), t0 = g9.turns | 0, pts0 = g9.pts, day0 = g9.day, loc0 = g9.loc;
+    g9.repair = { sid: ST.id, at: 1 };
+    r = ing8([{ type: 'points', n: 50 }, { type: 'go', place: 'hguild' }, { type: 'npc', name: '補登甲', who: '路人' }, { type: 'skill', name: '疾走', who: '主角', kind: '探索' }]);
+    ok(g9.pts === pts0 && g9.loc === loc0 && g9.lore.npc['補登甲'] && g9.offers.some(o => o.name === '疾走'), '補登回合只收宣告：' + r.msg);
+    T.sp({ id: 'rep1', busy: true, blocks: [{ k: 'p', t: '```isk ...' }], raw: '' }); ok(JSON.stringify(T.ST().blocks) === blk0 && g9.repair, '補登回覆生成中不蓋掉正文');
+    T.sp({ id: 'rep1', busy: false, blocks: [{ k: 'p', t: '無需補登' }], raw: '無需補登' });
+    ok(JSON.stringify(T.ST().blocks) === blk0 && !g9.repair && (g9.turns | 0) === t0 && g9.day === day0, '補登完成：正文不變、不算回合、不推進天數');
+    ok(T.ST().evs.some(x => /補登/.test(x)), '顯示補登結果');
+    T.sp({ id: 'n2', blocks: [{ k: 'p', t: '新的一回合' }], raw: '新的一回合' }); ok(T.ST().blocks[0].t === '新的一回合', '之後的回覆照常顯示');
+    // 補登用的短 tail
+    const ft = T.fixTail(); ok(/【補登】回合/.test(ft) && /補登甲/.test(ft) && /"type":"skill"/.test(ft) && ft.length < 3000, '補登 tail 列出已記得的名字（' + ft.length + ' 字）');
+    ok(/data-m="fix"/.test(T.ui('stat')), '狀態頁有請 AI 補登');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();

@@ -1,0 +1,13 @@
+const { chromium } = require('playwright'); const path=require('path'),http=require('http'),fs=require('fs');
+const root=path.join(__dirname,'..');
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u.endsWith('/'))u+='index.html';fs.readFile(path.join(root,u),(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':u.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8'});r.end(d)})}).listen(8768);
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});const p=await b.newPage({viewport:{width:420,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://127.0.0.1:8768/');await p.waitForFunction(()=>window.__t&&window.__t.booted());
+await p.evaluate(()=>{const T=window.__t,G=T.G();G.started=true;G.tourDone=true;G.name='阿哲';T.fixSave();T.add('葛蕾妲');T.join('葛蕾妲');
+ T.ingest('{"protocol":"isekai/v1","events":[{"type":"skill","name":"雷鳴斬","who":"主角","kind":"物理"},{"type":"gift","name":"幽靈戒指","kind":"飾品"}]}','老人沒說什麼，只是學會了「雷鳴斬」。');
+ T.sp({id:'a1',blocks:[{k:'st',t:'第 1 天｜午後｜灰榆鎮・殘火工坊｜晴'},{k:'p',t:'葛蕾妲把「赤銅匕首」塞給你。你也學會了「回旋踢」。'}],raw:'葛蕾妲把「赤銅匕首」塞給你。你也學會了「回旋踢」。'});T.ui('story')});
+await p.screenshot({path:'/tmp/s_story.png'});
+await p.evaluate(()=>{const T=window.__t,G=T.G();G.offers.slice().forEach(o=>{if(o.t==='skill')T.acceptOffer(o.id)});T.ui('stat');document.getElementById('view').scrollTop=99999});
+await p.screenshot({path:'/tmp/s_stat.png'});
+await p.evaluate(()=>{window.__t.addMenu('skill')});await p.screenshot({path:'/tmp/s_add.png'});
+console.log('errs',errs);await b.close();srv.close()})();
