@@ -395,7 +395,9 @@ D.SLEEP_NOT=/睡不著|不睡|沒睡|別睡|裝睡/;
 
 // ===== M3-7 收下 AI 編的人物、物品、魔物、同伴 =====
 D.LORE_NPC=40; D.LORE_MISC=30; D.LORE_MON=30; D.KEEP_MAX=30; D.OFFER_MAX=8;   // 各類最多記幾筆（超過丟掉最久沒提的）
-D.LORE_AI_NPC=12; D.LORE_AI_MISC=6; D.LORE_AI_MON=6; D.LORE_AI_KEEP=8;         // 每回合附給 AI 的筆數
+D.LORE_AI_KEEP=8;   // 隨身物品每回合附給 AI 的筆數（自創技能全附）
+D.LORE_GAP=3;       // 記憶補強：人物誌、見聞、魔物上次出現在 AI 眼前起算，滿幾回合才再補（實測 LunaTalk 壓縮後至少留最近 2～3 回合原文）
+D.LORE_AI_MAX=6;    // 記憶補強：每回合最多補幾筆（上一則 AI 回覆提到的、玩家訊息提到的各算一次上限）
 D.VARIANT_DEFAULT='地痞';   // AI 編的魔物猜不出像什麼時，用這個的數值
 D.SF_LV_GAP=2;              // 地面戰鬥的魔物等級＝最深已打通樓層的等級 −2（最低 1）
 D.GIFT_ITEM_MAX=3;          // AI 送的藥品一次最多幾瓶

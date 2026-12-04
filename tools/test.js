@@ -426,7 +426,17 @@ console.log('5 個分頁 × 8 個地點、入口選層、入口小房間：已�
   let r1 = ing([{ type: 'npc', name: '洛文', who: '旅館的廚子', where: '灰榆鎮旅館' }, { type: 'lore', name: '北邊的枯井', text: '傳說井底通到迷宮' }]);
   ok(g.lore.npc['洛文'] && g.lore.npc['洛文'].who === '旅館的廚子' && g.lore.misc['北邊的枯井'], '人物與見聞收進手帳：' + r1.msg);
   ing([{ type: 'npc', name: '洛文', where: '殘火工坊' }]); ok(g.lore.npc['洛文'].where === '殘火工坊' && g.lore.npc['洛文'].who === '旅館的廚子', '同一人再出現只更新');
-  const ca = JSON.stringify(T.compact()); ok(/人物誌/.test(ca) && /洛文/.test(ca) && /北邊的枯井/.test(ca), '人物誌與見聞附給 AI');
+  // 記憶補強：剛宣告的不補；滿 LORE_GAP 回合後，被提到才補
+  let ca = JSON.stringify(T.compact()); ok(!/洛文/.test(ca) && !/北邊的枯井/.test(ca), '剛宣告的人物見聞，這回合不重送');
+  g.lmen = ['n:洛文']; ca = JSON.stringify(T.compact()); ok(!/洛文/.test(ca), '3 回合內被提到也不重送');
+  g.turns = (g.turns | 0) + D.LORE_GAP; ca = JSON.stringify(T.compact());
+  ok(/人物誌/.test(ca) && /洛文/.test(ca) && !/北邊的枯井/.test(ca), '滿 3 回合、上一則回覆提到 → 補人物誌；沒提到的不送');
+  let pk = T.lorePick(); ok(pk.pool.some(e => e.k === 'm:北邊的枯井' && e.a.includes('北邊')), '沒提到的進候選池給載入器比對玩家訊息（含簡稱）');
+  ok(T.loreMention('我想去北邊看看那口井', T.loreAll()).some(e => e.k === 'm:北邊的枯井') && T.loreMention('洛\u200b文', T.loreAll()).length === 1, '比對名字與簡稱、忽略零寬字元');
+  g.memOff = 1; ca = JSON.stringify(T.compact()); ok(!/洛文/.test(ca) && T.lorePick().pool.length === 0, '記憶補強關閉時完全不送'); g.memOff = 0;
+  ok(/記憶補強/.test(T.ui('stat')), '狀態頁有記憶補強開關');
+  T.loreReset(); ok(!Object.keys(g.lsee).length && !g.lmen.length, '換對話時去重紀錄歸零');
+  ok(T.zw('赫爾嘉') === '赫\u200b爾嘉' && !/赫爾嘉/.test(JSON.stringify(T.compact())), '還沒遇到的同伴名字插零寬字元，不觸發世界書');
   for (let i = 0; i < 50; i++) T.addNpc({ name: '路人' + i, who: 'x' }); ok(Object.keys(g.lore.npc).length === D.LORE_NPC, '人物誌有上限 ' + D.LORE_NPC);
   // 2. 物品：要玩家確認，數值有上限
   ing([{ type: 'gift', name: '祖傳短劍', kind: '武器', from: '老鐵匠' }, { type: 'gift', name: '一袋金幣', kind: '納爾', n: 99999 }, { type: 'gift', name: '回復藥', kind: '回復藥', n: 10 }, { type: 'gift', name: '褪色的信', kind: '物品', from: '洛文' }, { type: 'gift', name: '神秘卡片', kind: '卡片' }]);

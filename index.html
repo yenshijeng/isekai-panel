@@ -433,7 +433,7 @@ function grantJobs(){var got=[];D.JOB_ORDER.forEach(function(j){var J=JOB[j];if(
 function note(t){G.notes.push(t);if(G.notes.length>8)G.notes.shift()}
 function newRun(){return{chance:[],cards:[],broke:[],kills:{},pts:0,xp:0,items:{},pages:[],boss:[],downs:{},lost:[],deep:1,steps0:G.steps,lv0:G.lv,rests:0,bound:[]}}
 function R(){var r=G.run||(G.run=newRun());r.cards=r.cards||[];r.broke=r.broke||[];r.chance=r.chance||[];return r}
-function fixSave(){G.gear=G.gear||{};G.bag=G.bag||[];G.cards=G.cards||{};G.gid=G.gid|0;G.conv=G.conv||'';G.turns=G.turns|0;G.lore=G.lore||{npc:{},misc:{}};G.lore.npc=G.lore.npc||{};G.lore.misc=G.lore.misc||{};G.keep=G.keep||[];G.offers=G.offers||[];G.variants=G.variants||{};G.guests=G.guests||{};G.oid=G.oid|0;G.lseq=G.lseq|0;Object.keys(G.guests).forEach(regGuest);G.cskill=G.cskill||{seq:0,list:[]};G.cskill.list=G.cskill.list||[];G.cskill.list.forEach(regCs);G.repair=G.repair||null;G.story=G.story||null;G.day=G.day||1;G.today=G.today||{went:0,xp:0,kills:{}};G.today.kills=G.today.kills||{};G.rooms=G.rooms||{};G.proom=G.proom||{};G.flags=G.flags||{};G.buff=G.buff||{};G.recSeen=G.recSeen||{};G.broker=G.broker|0;
+function fixSave(){G.gear=G.gear||{};G.bag=G.bag||[];G.cards=G.cards||{};G.gid=G.gid|0;G.conv=G.conv||'';G.turns=G.turns|0;G.lore=G.lore||{npc:{},misc:{}};G.lore.npc=G.lore.npc||{};G.lore.misc=G.lore.misc||{};G.keep=G.keep||[];G.offers=G.offers||[];G.variants=G.variants||{};G.guests=G.guests||{};G.oid=G.oid|0;G.lseq=G.lseq|0;G.lsee=G.lsee||{};G.lmen=G.lmen||[];Object.keys(G.guests).forEach(regGuest);G.cskill=G.cskill||{seq:0,list:[]};G.cskill.list=G.cskill.list||[];G.cskill.list.forEach(regCs);G.repair=G.repair||null;G.story=G.story||null;G.day=G.day||1;G.today=G.today||{went:0,xp:0,kills:{}};G.today.kills=G.today.kills||{};G.rooms=G.rooms||{};G.proom=G.proom||{};G.flags=G.flags||{};G.buff=G.buff||{};G.recSeen=G.recSeen||{};G.broker=G.broker|0;
  (G.roster||[]).forEach(function(p){p.gear=p.gear||{};p.days=p.days|0;p.ev=p.ev|0});G.roster.forEach(function(p){G.recSeen[p.name]=1})}
 function addItem(k,n){var r=R();r.items[k]=(r.items[k]||0)+(n||1)}
 
@@ -919,7 +919,7 @@ function storeErr(e){if(e&&e.where==='open')return;var b=document.getElementById
  if(b)b.textContent='⚠ 存檔失敗：'+((e&&e.msg)||'')+'。請到 ⚙ 匯出存檔碼備份。'}
 KS.onError=storeErr;
 function bakNow(){if(G.started)try{KS.set('isk.bak',JSON.stringify(G))}catch(e){}}
-function bakLoad(){var t=KS.get('isk.bak');if(!t)return;try{var o=JSON.parse(t);var oc=G.conv;adopt(o);G.conv=oc;persist();closeModal();toast('已還原清除前的進度')}catch(e){toast('備份讀不出來')}}
+function bakLoad(){var t=KS.get('isk.bak');if(!t)return;try{var o=JSON.parse(t);var oc=G.conv;adopt(o);G.conv=oc;loreReset();persist();closeModal();toast('已還原清除前的進度')}catch(e){toast('備份讀不出來')}}
 function adopt(o){G=o;fixSave();BT=null;CUR=null;FD={};DL=[];DGMODE=null;TAB='story';ST.blocks=[];ST.evs=[];
  if(G.in){CUR=makeCur(G.f);snapView()}if(G.battle&&G.battle.pending){try{initBT()}catch(e){G.battle=null;BT=null}}render()}
 function cvIdx(){try{return JSON.parse(KS.get('isk.cidx')||'[]')}catch(e){return[]}}
@@ -933,8 +933,8 @@ function onConv(id,u){if(!id)return;if(!G.started){CVP={id:id,u:u};return}if(!G.
  else if(!u)h='<h3>💬 偵測到新的聊天對話</h3><div class="mut">要用目前的進度（'+cvBrief(G)+'）接著玩，還是重新開始？</div><button class="btn amb wide" data-m="cvat" data-a="1">接續進度（請 AI 交代現況後接著寫）</button><button class="btn wide" data-m="cvnew">重新開始（目前進度先備份）</button><button class="btn wide" data-m="cvlater">先不決定</button>';
  else h='<h3>💬 這個聊天對話還沒接到進度</h3><div class="mut">要把目前的進度（'+cvBrief(G)+'）接到這個對話嗎？</div><button class="btn amb wide" data-m="cvat" data-a="0">接到目前進度</button><button class="btn wide" data-m="cvnew">重新開始（目前進度先備份）</button><button class="btn wide" data-m="cvlater">先不決定</button>';
  modal(h)}
-function cvSwitch(){if(!CVP)return;var bk=cvGet(CVP.id);if(!bk)return;cvSave();adopt(bk);G.conv=CVP.id;CVP=null;persist();closeModal();toast('已切換到這個對話的進度')}
-function cvAttach(resume){if(!CVP)return;var nu=!CVP.u;G.conv=CVP.id;G.turns=0;G.turnsAtStory=0;CVP=null;persist();closeModal();if(resume&&nu&&!G.in&&!BT)sendOut(resumeText());else toast('進度已接到這個對話')}
+function cvSwitch(){if(!CVP)return;var bk=cvGet(CVP.id);if(!bk)return;cvSave();adopt(bk);G.conv=CVP.id;loreReset();CVP=null;persist();closeModal();toast('已切換到這個對話的進度')}
+function cvAttach(resume){if(!CVP)return;var nu=!CVP.u;G.conv=CVP.id;G.turns=0;G.turnsAtStory=0;loreReset();CVP=null;persist();closeModal();if(resume&&nu&&!G.in&&!BT)sendOut(resumeText());else toast('進度已接到這個對話')}
 function cvRestart(){if(!CVP)return;cvSave();bakNow();var id=CVP.id;CVP=null;adopt(fresh());G.conv=id;persist();closeModal();toast('已重新開始，舊進度留在備份裡')}
 function resumeText(){return'【接續進度】這是新開的對話。請依附上的探索手帳資料'+(G.story?'與下面的劇情存檔':'')+'，簡短交代我們現在的處境（第 '+G.day+' 天、在哪裡、誰在身邊、最近發生的事），接著目前進度寫下去，不要重演開場或重新建立角色。'+(G.story?'\n【劇情存檔（第 '+G.story.day+' 天整理）】\n'+G.story.text:'')}
 function storyAsk(){if(G.in||BT||ST.busy){toast('現在不能整理劇情存檔');return}closeModal();sendOut(D.STORY_REQ)}
@@ -960,11 +960,11 @@ function boot(){if(BOOTED)return;BOOTED=true;var o=load();G=o||fresh();fixSave()
 function cut(x,n){return String(x==null?'':x).replace(/[<>]/g,'').trim().slice(0,n)}
 function lruTrim(o,max){var ks=Object.keys(o);if(ks.length<=max)return;ks.sort(function(a,b){return(o[a].t|0)-(o[b].t|0)}).slice(0,ks.length-max).forEach(function(k){delete o[k]})}
 function addNpc(ev){var n=cut(ev.name,12);if(!n)throw new Error('人物沒有名字');if(D.COMP[n]&&!G.guests[n])return null;var o=G.lore.npc[n]||{first:G.day};
- o.who=cut(ev.who||ev.role||o.who,24);o.where=cut(ev.where||o.where,20);if(ev.note)o.note=cut(ev.note,60);o.day=G.day;o.t=++G.lseq;var isNew=!G.lore.npc[n];G.lore.npc[n]=o;lruTrim(G.lore.npc,D.LORE_NPC);return isNew?'人物誌：'+n:null}
-function addLore(ev){var n=cut(ev.name,16);if(!n)throw new Error('沒有名稱');var isNew=!G.lore.misc[n];G.lore.misc[n]={text:cut(ev.text||ev.note,80),day:G.day,t:++G.lseq};lruTrim(G.lore.misc,D.LORE_MISC);return isNew?'見聞：'+n:null}
+ o.who=cut(ev.who||ev.role||o.who,24);o.where=cut(ev.where||o.where,20);if(ev.note)o.note=cut(ev.note,60);o.day=G.day;o.t=++G.lseq;if(!ev.man)G.lsee['n:'+n]=G.turns|0;var isNew=!G.lore.npc[n];G.lore.npc[n]=o;lruTrim(G.lore.npc,D.LORE_NPC);return isNew?'人物誌：'+n:null}
+function addLore(ev){var n=cut(ev.name,16);if(!n)throw new Error('沒有名稱');var isNew=!G.lore.misc[n];G.lore.misc[n]={text:cut(ev.text||ev.note,80),day:G.day,t:++G.lseq};if(!ev.man)G.lsee['m:'+n]=G.turns|0;lruTrim(G.lore.misc,D.LORE_MISC);return isNew?'見聞：'+n:null}
 function guessLike(n,like){like=cut(like,12);if(EN[like]&&!BOSS[like])return like;if(G.variants[like])return G.variants[like].like;
  var hit=Object.keys(EN).sort(function(a,b){return b.length-a.length}).filter(function(x){return n.indexOf(x)>=0||(like&&like.indexOf(x)>=0)})[0];return hit||D.VARIANT_DEFAULT}
-function addVariant(ev){var n=cut(ev.name,12);if(!n)return null;if(EN[n]||BOSS[n])return n;var v=G.variants[n]||{first:G.day};v.like=guessLike(n,ev.like||v.like);if(ev.strong!=null)v.strong=!!ev.strong;if(ev.note)v.note=cut(ev.note,60);v.t=++G.lseq;G.variants[n]=v;lruTrim(G.variants,D.LORE_MON);return n}
+function addVariant(ev){var n=cut(ev.name,12);if(!n)return null;if(EN[n]||BOSS[n])return n;var v=G.variants[n]||{first:G.day};v.like=guessLike(n,ev.like||v.like);if(ev.strong!=null)v.strong=!!ev.strong;if(ev.note)v.note=cut(ev.note,60);v.t=++G.lseq;if(!ev.man)G.lsee['v:'+n]=G.turns|0;G.variants[n]=v;lruTrim(G.variants,D.LORE_MON);return n}
 function sfLevel(lv){var top=Math.max(1,lvOf(deepest())),d=Math.max(1,top-D.SF_LV_GAP);lv=parseInt(lv,10);return lv>0?clamp(lv,1,top+1):d}
 var KIND={'武器':'w','防具':'a','飾品':'x','w':'w','a':'a','x':'x','回復藥':'potion','藥':'potion','藥水':'potion','potion':'potion','解毒藥':'antidote','antidote':'antidote','火焰瓶':'fire','fire':'fire','卡片':'card','card':'card','納爾':'money','錢':'money','money':'money','物品':'item','item':'item'};
 function giftKind(ev){var k=KIND[cut(ev.kind,6)];if(k)return k;var nm=String(ev.name||ev.item||'');if(/劍|刀|槍|斧|槌|錘|弓|杖|匕首/.test(nm))return'w';if(/甲|盔|袍|盾|衣/.test(nm))return'a';if(/戒|環|項鍊|耳環|護符|手套|墜/.test(nm))return'x';if(/卡片/.test(nm))return'card';if(/解毒/.test(nm))return'antidote';if(/藥/.test(nm))return'potion';if(/納爾|錢|幣/.test(nm))return'money';return'item'}
@@ -994,8 +994,8 @@ function acceptOffer(id){var i=G.offers.findIndex(function(o){return o.id===+id}
  persist();toast(msg);render()}
 function declineOffer(id){G.offers=G.offers.filter(function(o){return o.id!==+id});persist();render()}
 function offersHtml(){if(!G.offers.length)return'';return'<div class="card" style="border-color:#7a6430"><b style="color:var(--amb)">📦 等你確認</b>'+G.offers.map(function(o){return'<div class="row"><span>'+esc(o.txt)+(o.warn?'<br><small style="color:#e0a040">⚠ 正文沒提到，確認一下再收</small>':'')+(o.from?'<br><small class="mut">來自 '+esc(o.from)+'</small>':'')+'</span><span><button class="btn sm amb" data-m="offok" data-a="'+o.id+'">收下</button><button class="btn sm" data-m="offno" data-a="'+o.id+'">不要</button></span></div>'}).join('')+'<div class="mut" style="margin-top:6px">正文還有東西沒出現在這裡？<button class="btn sm" data-m="fix">請 AI 補登</button></div></div>'}
-function loreHtml(){var h='<h3>人物誌與見聞</h3><div class="card">',np=Object.keys(G.lore.npc).sort(function(a,b){return G.lore.npc[b].t-G.lore.npc[a].t}),ms=Object.keys(G.lore.misc).sort(function(a,b){return G.lore.misc[b].t-G.lore.misc[a].t}),vs=Object.keys(G.variants);
- if(!np.length&&!ms.length&&!vs.length&&!G.keep.length&&!G.cskill.list.length)h+='<div class="mut">故事裡出現的新人物、地點、傳聞、魔物和收到的東西，會記在這裡，之後每回合提醒 AI。</div>';
+function loreHtml(){var h='<h3>人物誌與見聞</h3><div class="card">'+memHtml(),np=Object.keys(G.lore.npc).sort(function(a,b){return G.lore.npc[b].t-G.lore.npc[a].t}),ms=Object.keys(G.lore.misc).sort(function(a,b){return G.lore.misc[b].t-G.lore.misc[a].t}),vs=Object.keys(G.variants);
+ if(!np.length&&!ms.length&&!vs.length&&!G.keep.length&&!G.cskill.list.length)h+='<div class="mut">故事裡出現的新人物、地點、傳聞、魔物和收到的東西，會記在這裡。</div>';
  if(np.length)h+='<h4>人物</h4>'+np.map(function(n){var o=G.lore.npc[n];return'<div class="row"><span>'+esc(n)+'</span><span class="mut">'+esc([o.who,o.where].filter(Boolean).join('｜'))+'</span></div>'}).join('');
  if(ms.length)h+='<h4>見聞</h4>'+ms.map(function(n){return'<div class="row"><span>'+esc(n)+'</span><span class="mut">'+esc(G.lore.misc[n].text)+'</span></div>'}).join('');
  if(vs.length)h+='<h4>魔物</h4>'+vs.map(function(n){var v=G.variants[n];return'<div class="row"><span>'+esc(n)+'</span><span class="mut">像'+esc(v.like)+(v.strong?'（強化）':'')+'</span></div>'}).join('');
@@ -1012,19 +1012,29 @@ function addMenu(kind){kind=kind||'npc';var K={npc:'人物',item:'物品',mon:'�
  h+='<button class="btn amb wide" data-m="addgo" data-a="'+kind+'">記下</button><button class="btn" data-m="close">取消</button>';modal(h)}
 function val(id){var e=$(id);return e?String(e.value||'').trim():''}
 function addGo(kind){var n=val('ad-n');if(!n){toast('請填名字');return}var r='';
- if(kind==='npc')r=addNpc({name:n,who:val('ad-w'),where:val('ad-p')})||'人物誌已更新';
- else if(kind==='mon'){addVariant({name:n,like:val('ad-l'),strong:!!($('ad-s')&&$('ad-s').checked)});r='記下魔物：'+n}
+ if(kind==='npc')r=addNpc({man:1,name:n,who:val('ad-w'),where:val('ad-p')})||'人物誌已更新';
+ else if(kind==='mon'){addVariant({man:1,name:n,like:val('ad-l'),strong:!!($('ad-s')&&$('ad-s').checked)});r='記下魔物：'+n}
  else if(kind==='item'){var ck=document.querySelector('input[name="ad-k"]:checked');offerGift({name:n,kind:ck?ck.value:'物品',n:val('ad-c'),from:val('ad-f')});acceptOffer(G.oid);closeModal();return}
  else if(kind==='skill'){var rs;try{rs=offerSkill({name:n,who:val('ad-o'),kind:val('ad-k2'),elem:val('ad-e'),target:val('ad-t'),fx:val('ad-x'),note:val('ad-w')})}catch(x){toast(String(x.message||x));return}var os=G.offers.filter(function(o){return o.t==='skill'&&o.name===n})[0];closeModal();if(os){acceptOffer(os.id);return}persist();toast(rs||'已經會這個技能了');render();return}
  else if(kind==='ally'){offerGuest({name:n,role:val('ad-r'),race:val('ad-a'),who:val('ad-w')});var og=G.offers.filter(function(o){return o.t==='guest'&&o.name===n})[0];if(og){acceptOffer(og.id);closeModal();return}r='已經在名冊上'}
  persist();closeModal();toast(r);render()}
-function loreForAI(){var o={},np=Object.keys(G.lore.npc).sort(function(a,b){return G.lore.npc[b].t-G.lore.npc[a].t}).slice(0,D.LORE_AI_NPC);
- if(np.length)o['人物誌']=np.map(function(n){var x=G.lore.npc[n];return n+'｜'+[x.who,x.where].filter(Boolean).join('｜')});
- var ms=Object.keys(G.lore.misc).sort(function(a,b){return G.lore.misc[b].t-G.lore.misc[a].t}).slice(0,D.LORE_AI_MISC);if(ms.length)o['見聞']=ms.map(function(n){return n+'：'+G.lore.misc[n].text});
- var vs=Object.keys(G.variants).sort(function(a,b){return G.variants[b].t-G.variants[a].t}).slice(0,D.LORE_AI_MON);if(vs.length)o['記下的魔物']=vs.map(function(n){return n+'（像'+G.variants[n].like+'）'});
+function loreKeys(c,n){var a=[n];if(c==='m'){var x=n.split(/[的之・]/)[0];if(x&&x!==n)a.push(x)}return a.filter(function(k){return k.length>=2})}
+function loreAll(){var a=[];Object.keys(G.lore.npc).forEach(function(n){var x=G.lore.npc[n];a.push({k:'n:'+n,c:'人物誌',a:loreKeys('n',n),l:n+'｜'+[x.who,x.where].filter(Boolean).join('｜'),t:x.t|0})});
+ Object.keys(G.lore.misc).forEach(function(n){var x=G.lore.misc[n];a.push({k:'m:'+n,c:'見聞',a:loreKeys('m',n),l:n+'：'+x.text,t:x.t|0})});
+ Object.keys(G.variants).forEach(function(n){var v=G.variants[n];a.push({k:'v:'+n,c:'記下的魔物',a:loreKeys('v',n),l:n+'（像'+v.like+'）',t:v.t|0})});return a}
+function loreDue(k){var s=G.lsee[k];return s==null||((G.turns|0)+1)-s>=D.LORE_GAP}
+function loreMention(txt,list){txt=String(txt||'').replace(/[​\s]/g,'');return list.filter(function(e){return e.a.some(function(x){return txt.indexOf(x)>=0})})}
+function lorePick(){if(G.memOff)return{force:[],pool:[]};var due=loreAll().filter(function(e){return loreDue(e.k)}),men=G.lmen||[];
+ var force=due.filter(function(e){return men.indexOf(e.k)>=0}).sort(function(a,b){return b.t-a.t}).slice(0,D.LORE_AI_MAX);
+ var pool=due.filter(function(e){return force.indexOf(e)<0}).map(function(e){return{k:e.k,c:e.c,a:e.a,l:e.l}});return{force:force,pool:pool}}
+function loreSeen(keys){var t=G.turns|0;(keys||[]).forEach(function(k){G.lsee[k]=t});var ks=Object.keys(G.lsee);if(ks.length>150){var ok={};loreAll().forEach(function(e){ok[e.k]=1});ks.forEach(function(k){if(!ok[k])delete G.lsee[k]})}}
+function loreReset(){G.lsee={};G.lmen=[];ARMLK=[]}
+var ARMLK=[];
+function loreForAI(pk){var o={};pk=pk||lorePick();pk.force.forEach(function(e){(o[e.c]=o[e.c]||[]).push(e.l)});
  if(G.cskill.list.length)o['自創技能']=G.cskill.list.map(function(c){return csLabel(c.who)+'：'+c.name+'（'+c.kind+(c.elem?'・'+c.elem:'')+(c.target==='全體'?'・全體':'')+(c.fx?'・'+c.fx:'')+'）'});
  if(G.keep.length)o['隨身物品']=G.keep.slice(-D.LORE_AI_KEEP).map(function(x){return x.name});
  if(G.offers.length)o['等玩家確認']=G.offers.map(function(x){return x.txt});return o}
+function zw(n){n=String(n);return n.length>1?n.charAt(0)+'​'+n.slice(1):n}
 // ===== M3-8 自創技能、請 AI 補登、正文比對 =====
 var TC={'剑':'劍','斩':'斬','鸣':'鳴','龙':'龍','风':'風','云':'雲','闪':'閃','灵':'靈','枪':'槍','铠':'鎧','药':'藥','剂':'劑','环':'環','链':'鏈','项':'項','坠':'墜','宝':'寶','术':'術','击':'擊','斗':'鬥','战':'戰','护':'護','卫':'衛','圣':'聖','针':'針','书':'書','轴':'軸','阵':'陣','冻':'凍','杀':'殺','绝':'絕','无':'無','双':'雙','连':'連','缠':'纏','绕':'繞','缚':'縛','疗':'療','复':'復','苏':'甦','体':'體','气':'氣','强':'強','飞':'飛','跃':'躍','华':'華','丽':'麗','银':'銀','铁':'鐵','钢':'鋼','铜':'銅','黄':'黃','红':'紅','蓝':'藍','绿':'綠','兰':'蘭','叶':'葉','树':'樹','门':'門','东':'東','国':'國','骑':'騎','师':'師','长':'長','队':'隊','员':'員','们':'們','为':'為','这':'這','个':'個','么':'麼','习':'習','学':'學','会':'會','领':'領','获':'獲','给':'給','进':'進','过':'過','时':'時','间':'間','见':'見','说':'說','话':'話','让':'讓','从':'從','对':'對','将':'將','与':'與','现':'現','还':'還','发':'發','动':'動','释':'釋','维':'維','启':'啟','咏':'詠','声':'聲','头':'頭','脑':'腦','狱':'獄','兽':'獸','鸟':'鳥','鱼':'魚','虫':'蟲','猎':'獵','贼':'賊','弯':'彎','锤':'錘','镰':'鐮','带':'帶','烧':'燒','灭':'滅','灯':'燈','炼':'煉','炉':'爐','锻':'鍛','铸':'鑄','钻':'鑽','玛':'瑪','坛':'壇','庙':'廟','馆':'館','楼':'樓','桥':'橋','车':'車','马':'馬','驱':'驅','驰':'馳','冲':'衝','杂':'雜','乱':'亂','断':'斷','毁':'毀','坏':'壞','伤':'傷','愈':'癒','脉':'脈','经':'經','纹':'紋','线':'線','织':'織','丝':'絲','网':'網','罗':'羅','纱':'紗','绸':'綢','锦':'錦','绣':'繡','缝':'縫','纽':'紐','钮':'鈕','铃':'鈴','钟':'鐘','镜':'鏡','锋':'鋒','锐':'銳','钝':'鈍','弹':'彈','炮':'砲','雾':'霧','电':'電','尘':'塵','烟':'煙','炽':'熾','热':'熱','温':'溫','凉':'涼','阴':'陰','阳':'陽','恶':'惡','诅':'詛','祷':'禱','愿':'願','梦':'夢','乐':'樂','欢':'歡','惊':'驚','惧':'懼','忧':'憂','虑':'慮','爱':'愛','恋':'戀','亲':'親','敌':'敵','赏':'賞','罚':'罰','属':'屬','讨':'討','败':'敗','胜':'勝','荣':'榮','誉':'譽','贵':'貴','贱':'賤','买':'買','卖':'賣','钱':'錢','币':'幣','纳':'納','尔':'爾','级':'級','阶':'階','层':'層','帮':'幫','递':'遞','赠':'贈','归':'歸','选':'選','择':'擇','继':'繼','续':'續','实':'實','际':'際','应':'應','该':'該','认':'認','识':'識','记':'記','忆':'憶','阅':'閱','读':'讀','写':'寫','画':'畫','图':'圖','样':'樣','种':'種','类':'類','机':'機','关':'關','开':'開','闭':'閉','锁':'鎖','钥':'鑰'};
 function tcz(x){return String(x==null?'':x).replace(/[\s「」『』“”"'‘’·・。，、！？!?,.：:（）()\[\]【】]/g,'').replace(/[一-鿿]/g,function(c){return TC[c]||c}).toLowerCase()}
@@ -1067,6 +1077,7 @@ function csRepMenu(o){var u=o.kind==='探索',L=G.cskill.list.filter(function(c)
  var h='<h3>技能已滿</h3><div class="mut">'+esc(csLabel(o.who))+' 的'+(u?'探索類':'戰鬥類')+'自創技能已經有 '+L.length+' 個。要學「'+esc(o.name)+'」，得先換掉一個：</div>';
  h+=L.map(function(c){return'<button class="btn wide" data-m="csrep" data-a="'+o.id+':'+c.id+'">換掉「'+esc(c.name)+'」（'+esc(c.kind)+'）</button>'}).join('')+'<button class="btn" data-m="close">先不要</button>';modal(h)}
 function csReplace(a){var q=String(a).split(':'),i=G.offers.findIndex(function(o){return o.id===+q[0]});if(i<0)return;var o=G.offers[i];G.offers.splice(i,1);var msg=csLearn(o,q[1]);persist();closeModal();toast(msg);render()}
+function memHtml(){var on=!G.memOff;return'<div class="row" style="align-items:center;gap:8px"><span>🧠 記憶補強：<b style="color:var(--amb)">'+(on?'開':'關')+'</b></span><button class="btn" data-act="mem">'+(on?'關閉':'開啟')+'</button></div>'+'<div class="mut" style="margin-bottom:6px">'+(on?'舊的人物、見聞、魔物在你的訊息或上一則 AI 回覆裡被提到時，補給 AI，減少長對話失憶；被提到的回合會多花一點 token（隨身物品與自創技能不論開關每回合都附）。':'人物、見聞、魔物不再補給 AI，最省 token；對話很長時 AI 可能忘記舊角色的細節。')+'</div>'}
 function csHtml(){var L=G.cskill.list;if(!L.length)return'';return'<h4>自創技能</h4>'+L.map(function(c){var t=SK['cs'+c.id]||{};return'<div class="row"><span>✦'+esc(c.name)+'</span><span class="mut">'+esc(csLabel(c.who)+'｜'+c.kind+(c.elem?'・'+c.elem:'')+(c.target==='全體'?'・全體':'')+(c.fx?'・'+c.fx:'')+(t.kind==='util'?'':'｜MP '+t.mp))+'</span></div>'}).join('')}
 // 正文寫了卻沒宣告：只抓有明確句型的
 var MISS_RX=[['物品',/(?:獲得|获得|得到|收下|拿到|接過|接过|交給你|交给你|遞給你|递给你|送給你|送给你|塞給你|塞给你|塞進你|塞进你|贈予|赠予)[^「『。\n]{0,10}[「『]([^」』\n]{1,12})[」』]/g],
@@ -1128,15 +1139,15 @@ function ingest(text,body){if(!G.started)return{status:'nosave',msg:'探索手�
 
 // ===== 與載入器溝通 =====
 function post(m){if(P)try{P.postMessage(Object.assign({lt:1},m),'*')}catch(e){}}
-function compact(){var o={'位置':G.in?'迷宮：'+FL[G.f].n:LOC[G.loc],'等級':G.lv,'生命':G.hp+'/'+mhp(),'MP':G.mp+'/'+mmp(),'站位':rowOf(G)==='f'?'前衛':'後衛','職業':G.active.map(function(j){return JOB[j].n+' Lv.'+G.jobs[j].lv}).join('、'),'納爾':G.pts,'攻擊強化':(G.ua|0),'防禦強化':(G.ud|0),'卡片':Object.keys(G.cards||{}).filter(function(k){return G.cards[k]>0}).map(function(k){return k+'×'+G.cards[k]}).join('、')||'無'};
+function compact(pk){var o={'位置':G.in?'迷宮：'+FL[G.f].n:LOC[G.loc],'等級':G.lv,'生命':G.hp+'/'+mhp(),'MP':G.mp+'/'+mmp(),'站位':rowOf(G)==='f'?'前衛':'後衛','職業':G.active.map(function(j){return JOB[j].n+' Lv.'+G.jobs[j].lv}).join('、'),'納爾':G.pts,'攻擊強化':(G.ua|0),'防禦強化':(G.ud|0),'卡片':Object.keys(G.cards||{}).filter(function(k){return G.cards[k]>0}).map(function(k){return k+'×'+G.cards[k]}).join('、')||'無'};
  var it={};Object.keys(ITEM).forEach(function(k){if(G.items[k])it[ITEM[k].n]=G.items[k]});if(Object.keys(it).length)o['道具']=it;
  o['第幾天']=G.day+(G.today.went?'（今天已下過迷宮）':'');o['據點']=G.base?'殘火工坊（房間：工坊、大廳'+Object.keys(G.rooms).map(function(k){return'、'+D.ROOMS[k].n}).join('')+Object.keys(G.proom).map(function(n){return'、'+n+'的個人房'}).join('')+'）':'尚未取得（住旅館）';
  o['隊伍']=partyList().map(function(p){var s=st(p),t=tplOf(p);return{'名':p.name,'職業':JOB[p.job].n+' Lv.'+p.jobs[p.job].lv,'等級':p.lv,'站位':rowOf(p)==='f'?'前衛':'後衛','生命':p.hp+'/'+s.hp,'契約':BOND[p.bond|0],'同行天數':p.days|0,'個人事件':(p.ev|0)+'/2','下一階段':nextBond(p)}});
  var wait=G.roster.filter(function(r){return G.party.indexOf(r.name)<0});if(wait.length)o['留守／待命同伴']=wait.map(function(p){return{'名':p.name,'契約':BOND[p.bond|0],'個人事件':(p.ev|0)+'/2','下一階段':nextBond(p)}});
  var rc=recruitable();if(rc.length)o['可以招募（還沒加入）']=rc.map(function(n){return n+'：'+D.RECRUIT[n].d});
- var um=Object.keys(D.RECRUIT).filter(function(n){return !person(n)&&rc.indexOf(n)<0});if(um.length)o['還沒遇到的同伴（照初遇條件登場，不要提前安排在別處）']=um.map(function(n){return n+'：'+D.RECRUIT[n].d});
+ var um=Object.keys(D.RECRUIT).filter(function(n){return !person(n)&&rc.indexOf(n)<0});if(um.length)o['還沒遇到的同伴（照初遇條件登場，不要提前安排在別處）']=um.map(function(n){return zw(n)+'：'+D.RECRUIT[n].d});
  if(G.bounty)o['懸賞']=G.bounty.sp+' '+G.bounty.n+'/'+G.bounty.need;
- var lf=loreForAI();Object.keys(lf).forEach(function(k){o[k]=lf[k]});
+ var lf=loreForAI(pk);Object.keys(lf).forEach(function(k){o[k]=lf[k]});
  if(G.bound.length)o['已打倒首領的樓層']=G.bound.map(function(f){return FL[f].n});
  o['技能']=learned();var ab=['appraise','warp','quick'].filter(bpv).map(function(k){return bpDef(k).n});if(bpv('weapon'))ab.push('異界之劍 '+bpv('weapon')+'階');if(ab.length)o['主角的特殊能力（只有主角知道，外人看不見）']=ab;
  if(G.notes.length)o['新事件']=G.notes.slice();if(G.dead)o['狀態']='全隊覆沒，本局結束';return o}
@@ -1151,7 +1162,7 @@ function tailFor(){var t='\n（以上是探索手帳資料：數值以此為準�
  t+='【時間】手帳目前是第 '+G.day+' 天。日期只在玩家於手帳按「結束這一天」之後推進：除了【夜晚】紀錄，這次回覆都維持在第 '+G.day+' 天之內，可以寫到當天稍晚，但不要寫隔天、第二天早上或「幾天後」。玩家說要睡覺或休息時，寫到入睡前就停，並在按鈕放「結束這一天（在手帳選今晚和誰度過）」。';
  t+='【新東西】可以自由創造新的人物、地點、物品、魔物、同伴與技能，但出現時要在 ```isk 區塊宣告，手帳才記得住（這一回合正文裡第一次出現的有名字的人、委託或傳聞、交到玩家手上的東西、玩家或同伴新學會的招式，每一樣都要宣告）：'+nwSpec()+'。送東西、新同伴、新技能的名字一定要寫進正文（用「」括起來），手帳會對照正文。資料裡的「人物誌」「見聞」「記下的魔物」「隨身物品」「自創技能」是之前出現過的，請沿用，不要改設定。';
  t+='敵人撲上來時，正文停在開打前，可以用 ```isk 程式碼區塊輸出 battle 事件，不可自己把戰鬥寫完。買賣、補給與裝備強化只能由玩家在探索手帳操作，不可代寫。）';return t}
-function arm(){if(!G.started){post({t:'arm',off:true});post({t:'pre',obj:compact(),tail:tailFor()});return}if(G.in&&!G.dead){post({t:'arm',off:true});return}post({t:'arm',obj:compact(),tail:tailFor()});post({t:'armRepair',tail:fixTail()})}
+function arm(){if(!G.started){post({t:'arm',off:true});post({t:'pre',obj:compact(),tail:tailFor()});return}if(G.in&&!G.dead){post({t:'arm',off:true});return}var pk=lorePick();ARMLK=pk.force.map(function(e){return e.k});post({t:'arm',obj:compact(pk),tail:tailFor(),pool:pk.pool,lk:ARMLK,mx:D.LORE_AI_MAX});post({t:'armRepair',tail:fixTail()})}
 var FORM=null;
 function formFill(t){if(G.started||!t)return;var m=String(t).match(/你的名字[：:]\s*([^\n]+)/);if(!m)return;var nm=m[1].trim().slice(0,12);if(!nm||FORM===nm)return;FORM=nm;G.name=nm;var el=$('su-name');if(el&&!el.value)el.value=nm;toast('已帶入開局表單的名字：'+nm)}
 window.addEventListener('message',onHostMsg);
@@ -1160,7 +1171,7 @@ function onHostMsg(e){var d=e.data;if(!P||e.source!==P||!d||d.lt!==1)return;if(!
  if(d.t==='events'){var r=ingest(d.text,d.body);if(r.status!=='nosave'&&r.msg){String(r.msg).split(/[；;]/).forEach(function(x){x=x.trim();if(x&&ST.evs.indexOf(x)<0)ST.evs.push(x)});if(ST.evs.length>6)ST.evs=ST.evs.slice(-6);if(TAB==='story')render()}post({t:'ingested',id:d.id,status:r.status,msg:r.msg})}
  else if(d.t==='form')formFill(d.text);
  else if(d.t==='repair'){G.repair={sid:ST.id,at:Date.now()};ST.miss=[];persist();if(TAB==='story')render()}
- else if(d.t==='consumed'){G.turns=(G.turns|0)+1;G.notes=[];persist()}
+ else if(d.t==='consumed'){G.turns=(G.turns|0)+1;G.notes=[];loreSeen(Array.isArray(d.lore)?d.lore:ARMLK);ARMLK=[];G.lmen=[];persist()}
  else if(d.t==='fillres'){toast(d.s);if(/找不到/.test(d.s||'')){ST.busy=false;if(TAB==='story')render()}}
  else if(d.t==='story')storyPush(d);
  else if(d.t==='busy'){ST.busy=!!d.on;if(!d.on&&ST.lastD&&ST.lastD.busy&&ST.lastD.id===ST.id){storyPush(Object.assign({},ST.lastD,{busy:false}));return}if(TAB==='story'){var v=$('view'),k=v.scrollTop;render();v.scrollTop=k}}}
@@ -1204,7 +1215,8 @@ function sbarHtml(){if(BT)return'<div class="mut">戰鬥中：打完後結果會
  if(bpv('warp'))en+='<button class="btn wide" data-act="warpAsk"'+(ST.busy?' disabled':'')+' style="margin:0 0 8px">✨ Warp 直接進入迷宮（MP '+warpCost()+'）</button>';
  return lo+en+'<div class="s-bar"><textarea id="s-in" placeholder="寫下你想做的事、想說的話…（Shift+Enter 送出）">'+esc(STdraft)+'</textarea><button class="btn amb" data-act="storySend"'+(ST.busy?' disabled':'')+'>送出</button></div>'}
 function bindStory(){var t=$('s-in');if(t){t.oninput=function(){STdraft=t.value};t.onkeydown=function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey||e.shiftKey)&&!e.isComposing){e.preventDefault();ACT.storySend()}}}}
-function storyPush(d){if(G.repair&&d.id!==G.repair.sid&&!G.in){ST.id=d.id;ST.lastD=d;ST.busy=!!d.busy;if(!d.busy){G.ls=d.id;G.repair=null;var m0=/無需補登|无需补登/.test(String(d.raw||''))?'補登：AI 說沒有要補的':'補登完成';if(ST.evs.indexOf(m0)<0)ST.evs.push(m0);persist()}if(TAB==='story'){var v0=$('view'),k0=v0.scrollTop;render();v0.scrollTop=k0}else tabDot('story');return}
+function storyMen(d){if(typeof d.raw!=='string'||d.busy)return;var mk=loreMention(d.raw,loreAll()).map(function(e){return e.k});if(mk.join('|')!==(G.lmen||[]).join('|')){G.lmen=mk;persist()}}
+function storyPush(d){storyMen(d);if(G.repair&&d.id!==G.repair.sid&&!G.in){ST.id=d.id;ST.lastD=d;ST.busy=!!d.busy;if(!d.busy){G.ls=d.id;G.repair=null;var m0=/無需補登|无需补登/.test(String(d.raw||''))?'補登：AI 說沒有要補的':'補登完成';if(ST.evs.indexOf(m0)<0)ST.evs.push(m0);persist()}if(TAB==='story'){var v0=$('view'),k0=v0.scrollTop;render();v0.scrollTop=k0}else tabDot('story');return}
  grabStory(d);ST.blocks=(d.blocks||[]).map(function(b){if(b.k!=='btn')return b;var t=String(b.t||'').split('\n')[0].replace(/[<>]/g,'').trim().slice(0,40),s2=String(b.s||'').trim();if(!s2||s2.length>120||/[<>]|hc-|title=|bg=/.test(s2))s2=t;return{k:'btn',t:t,s:s2}}).filter(function(b){return b.k!=='btn'||b.t});ST.id=d.id;ST.busy=!!d.busy;ST.lastD=d;
  if(!d.busy&&G.started&&!G.in&&!BT&&G.ls!==d.id){var st0=null,hasGo=/"type"\s*:\s*"go"/.test(String(d.raw||''))||!!G.pmove;G.pmove=null;ST.blocks.forEach(function(b){if(!st0&&b.k==='st')st0=b});
   if(st0&&!hasGo){var AL=D.LOC_ALIAS,hit=null,hl=0;
@@ -1349,6 +1361,7 @@ function warpAsk(){if(!bpv('warp')||G.in||BT)return;var h='<div data-lock><h3>�
  Object.keys(DG).forEach(function(k){h+='<div class="mut" style="margin-top:6px">'+DG[k].n+'</div><div class="btns">'+startFloors(k).map(function(f){return'<button class="btn" data-m="warpin" data-a="'+f+'"'+(G.mp>=warpCost()?'':' disabled')+'>第'+FL[f].lv+'層</button>'}).join('')+'</div>'});
  modal(h+'<button class="btn" data-m="close">取消</button></div>')}
 var ACT={
+ mem:function(){G.memOff=G.memOff?0:1;persist();toast(G.memOff?'記憶補強已關閉':'記憶補強已開啟');render()},
  bp:function(){bpMenu()},warpAsk:function(){warpAsk()},
  job:function(a){var p=String(a).split(':');jobAct(p[0],p[1])},cjob:function(n){compJobMenu(n)},
  start:function(){var nm=($('su-name').value||'').trim();if(!nm){toast('請填你的名字');return}G.name=nm;G.started=true;(D.START_PARTY||[]).forEach(joinParty);persist();post({t:'hint',s:''});TAB='story';render();showTour()},
@@ -1442,7 +1455,7 @@ function frame(t){var dt=Math.min(.05,(t-last)/1000);last=t;var k=1-Math.exp(-dt
 render();KS.ready.then(boot,boot);
 requestAnimationFrame(frame);
 window.LTP={ingest:ingest,state:function(){return G},ver:VER};
-window.__t={offerSkill:offerSkill,csPlan:csPlan,csReplace:csReplace,csOf:csOf,findMiss:findMiss,missHtml:missHtml,fixTail:fixTail,fixAsk:fixAsk,tcz:tcz,inBody:inBody,ST:function(){return ST},offerGuest:offerGuest,acceptOffer:acceptOffer,declineOffer:declineOffer,addNpc:addNpc,addLore:addLore,addVariant:addVariant,addMenu:addMenu,addGo:addGo,giftPlan:giftPlan,loreForAI:loreForAI,regGuest:regGuest,sfLevel:sfLevel,bootNow:boot,booted:function(){return BOOTED},KS:function(){return KS},onConv:onConv,cvSave:cvSave,cvGet:cvGet,cvIdx:cvIdx,cvSwitch:cvSwitch,cvAttach:cvAttach,cvRestart:cvRestart,grabStory:grabStory,resumeText:resumeText,storyAsk:storyAsk,bakLoad:bakLoad,onHostMsg:onHostMsg,QUEUE:function(){return QUEUE},endDay:endDay,nightMenu:nightMenu,payDebt:payDebt,buyRoom:buyRoom,sellCard:sellCard,recruitOk:recruitOk,recruitable:recruitable,setFlag:setFlag,apply:apply,bondBlock:bondBlock,revealPart:revealPart,sleepLoc:sleepLoc,craft:craft,fuse:fuse,equip:equip,unequip:unequip,cardFx:cardFx,newGear:newGear,dropCards:dropCards,findGear:findGear,gearMenu:gearMenu,fuseMenu2:fuseMenu2,fixSave:fixSave,sf:startFloors,stat:enemyStat,ui:function(k){TAB=k;DGMODE=null;render();return $('view').innerHTML+$('sbar').innerHTML},ask:function(){ACT.enterAsk();return $('mbox').innerHTML},spring:function(){springMenu();return $('mbox').innerHTML},modalHtml:function(){return $('mbox').innerHTML},up:upgrade,buy:buy,bpChange:bpChange,bpPreset:bpPreset,bpTotal:bpTotal,bpLeft:bpLeft,bpSpent:bpSpent,grantJobs:grantJobs,jobAct:jobAct,warpOut:warpOut,walkHome:walkHome,price:price,jobNeed:jobNeed,healP:healPlayer,setCompJob:setCompJob,unitSkills:unitSkills,warpAsk:warpAsk,join:joinParty,add:addComp,setRow:setRow,st:st,members:members,act2:function(k,a){return ACT[k](a)},face:function(t){G.turn=t;turn=t;tang=ang=-Math.PI/2+t*Math.PI/2},put:function(x,y){G.x=x;G.y=y;px=tx=x+.5;py=ty=y+.5},FL:FL,G:function(){return G},cmd:cmd,BT:function(){return BT},enter:enterDungeon,exit:exitDungeon,ef:enterFloor,fd:fd,startBattle:startBattle,fast:function(){window.__fast=1},summary:summary,ingest:ingest,act:act,compact:compact,tail:tailFor,storySay:storySay,sp:storyPush,sbar:sbarHtml,CUR:function(){return CUR}};
+window.__t={offerSkill:offerSkill,csPlan:csPlan,csReplace:csReplace,csOf:csOf,findMiss:findMiss,missHtml:missHtml,fixTail:fixTail,fixAsk:fixAsk,tcz:tcz,inBody:inBody,ST:function(){return ST},offerGuest:offerGuest,acceptOffer:acceptOffer,declineOffer:declineOffer,addNpc:addNpc,addLore:addLore,addVariant:addVariant,addMenu:addMenu,addGo:addGo,giftPlan:giftPlan,loreForAI:loreForAI,lorePick:lorePick,loreAll:loreAll,loreMention:loreMention,loreReset:loreReset,zw:zw,regGuest:regGuest,sfLevel:sfLevel,bootNow:boot,booted:function(){return BOOTED},KS:function(){return KS},onConv:onConv,cvSave:cvSave,cvGet:cvGet,cvIdx:cvIdx,cvSwitch:cvSwitch,cvAttach:cvAttach,cvRestart:cvRestart,grabStory:grabStory,resumeText:resumeText,storyAsk:storyAsk,bakLoad:bakLoad,onHostMsg:onHostMsg,QUEUE:function(){return QUEUE},endDay:endDay,nightMenu:nightMenu,payDebt:payDebt,buyRoom:buyRoom,sellCard:sellCard,recruitOk:recruitOk,recruitable:recruitable,setFlag:setFlag,apply:apply,bondBlock:bondBlock,revealPart:revealPart,sleepLoc:sleepLoc,craft:craft,fuse:fuse,equip:equip,unequip:unequip,cardFx:cardFx,newGear:newGear,dropCards:dropCards,findGear:findGear,gearMenu:gearMenu,fuseMenu2:fuseMenu2,fixSave:fixSave,sf:startFloors,stat:enemyStat,ui:function(k){TAB=k;DGMODE=null;render();return $('view').innerHTML+$('sbar').innerHTML},ask:function(){ACT.enterAsk();return $('mbox').innerHTML},spring:function(){springMenu();return $('mbox').innerHTML},modalHtml:function(){return $('mbox').innerHTML},up:upgrade,buy:buy,bpChange:bpChange,bpPreset:bpPreset,bpTotal:bpTotal,bpLeft:bpLeft,bpSpent:bpSpent,grantJobs:grantJobs,jobAct:jobAct,warpOut:warpOut,walkHome:walkHome,price:price,jobNeed:jobNeed,healP:healPlayer,setCompJob:setCompJob,unitSkills:unitSkills,warpAsk:warpAsk,join:joinParty,add:addComp,setRow:setRow,st:st,members:members,act2:function(k,a){return ACT[k](a)},face:function(t){G.turn=t;turn=t;tang=ang=-Math.PI/2+t*Math.PI/2},put:function(x,y){G.x=x;G.y=y;px=tx=x+.5;py=ty=y+.5},FL:FL,G:function(){return G},cmd:cmd,BT:function(){return BT},enter:enterDungeon,exit:exitDungeon,ef:enterFloor,fd:fd,startBattle:startBattle,fast:function(){window.__fast=1},summary:summary,ingest:ingest,act:act,compact:compact,tail:tailFor,storySay:storySay,sp:storyPush,sbar:sbarHtml,CUR:function(){return CUR}};
 })();
 </script>
 </body>
