@@ -501,8 +501,8 @@ function summary(ending){var r=R(),L=['【探索紀錄】'],f0=r.from||G.f;
  if(r.fee)L.push('入場費：'+r.fee+' 納爾');
  var team=G.party.map(function(n){return n+(r.downs[n]?'（途中倒地過）':'（正常）')}).join('、');
  if(team)L.push('同伴：'+team);if(r.nest)L.push('清掉了一間魔物房。');
- if(r.warpIn)L.push('進入方式：Warp（主角的能力，外人看不見）。');
- if(r.stone)L.push('離開方式：用掉一顆歸途石，直接回到地面。');if(r.warp)L.push('離開方式：Warp，直接回到'+LOC[sleepLoc()]+'。');
+ if(r.warpIn)L.push('進入方式：傳送（主角的能力，外人看不見）。');
+ if(r.stone)L.push('離開方式：用掉一顆歸途石，直接回到地面。');if(r.warp)L.push('離開方式：傳送，直接回到'+LOC[sleepLoc()]+'。');
  if(r.chance&&r.chance.length)L.push('招募契機：'+r.chance.join('；')+'（可以安排相遇的場面，並在合適時用 ally_join 讓她加入）');
  L.push('離開時：生命 '+Math.max(0,G.hp)+'/'+mhp()+'。'+(ending||'從入口小房間的黑牆回到地面，已經休息回復。'));
  return L.join('\n')}
@@ -516,10 +516,10 @@ function startFloors(dg){var fs=dgFloors(dg),o=[fs[0]];for(var i=1;i<fs.length;i
 function warpCost(){return Math.ceil(mmp()*D.WARP_MP*(G.rooms&&G.rooms.gate?.5:1))}
 function enterDungeon(f,how){if(G.dead)return;f=+f;var dg=FL[f]&&FL[f].dg;if(!dg||startFloors(dg).indexOf(f)<0)return;
  var warp=how==='warp',fee=warp?0:entryFee(dg);
- if(warp){if(!bpv('warp'))return;if(G.mp<warpCost()){toast('MP 不足（Warp 需要 '+warpCost()+'）');return}G.mp-=warpCost()}
+ if(warp){if(!bpv('warp'))return;if(G.mp<warpCost()){toast('MP 不足（傳送需要 '+warpCost()+'）');return}G.mp-=warpCost()}
  else{if(G.pts<fee){toast('入場費不足（需要 '+fee+' 納爾）');return}G.pts-=fee}
  G.today.went=1;
- G.in=true;G.run=newRun();G.run.deep=f;G.run.from=f;G.run.fee=fee;G.run.warpIn=warp?1:0;G.f=f;enterFloor(f,'start');DL=[];say(warp?'你在心裡默念 Warp，下一刻已經站在'+FL[f].n+'的入口小房間。':'你們穿過黑牆，來到'+FL[f].n+'的入口小房間。');
+ G.in=true;G.run=newRun();G.run.deep=f;G.run.from=f;G.run.fee=fee;G.run.warpIn=warp?1:0;G.f=f;enterFloor(f,'start');DL=[];say(warp?'你在心裡默念「傳送」，下一刻已經站在'+FL[f].n+'的入口小房間。':'你們穿過黑牆，來到'+FL[f].n+'的入口小房間。');
  if(dg==='po')setFlag('poEnter');if(!jcv('entered')){jcAdd('entered');var gj=grantJobs();gj.forEach(say)}TAB='dg';DGMODE=null;persist();render()}
 
 // ===== 入口小房間、階梯 =====
@@ -543,7 +543,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-m]')
  if(m==='enter'){closeModal();enterDungeon(a);return}
  if(m==='stone'){modal('<div data-lock><h3>使用歸途石？</h3><div class="mut">會消耗 1 顆歸途石，立刻回地面，並把這趟的探索紀錄送給 AI。</div><button class="btn amb" data-m="stone2">使用</button><button class="btn" data-m="close">不用</button></div>');return}
  if(m==='stone2'){closeModal();if(!(G.items.stone>0))return;G.items.stone--;R().stone=1;exitDungeon();return}
- if(m==='warpout'){modal('<div data-lock><h3>Warp 回'+(G.base?'據點':'灰榆鎮')+'？</h3><div class="mut">消耗 MP '+warpCost()+'，立刻回到'+LOC[sleepLoc()]+'，並把這趟的探索紀錄送給 AI。</div><button class="btn amb" data-m="warpout2">Warp</button><button class="btn" data-m="close">不用</button></div>');return}
+ if(m==='warpout'){modal('<div data-lock><h3>傳送回'+(G.base?'據點':'灰榆鎮')+'？</h3><div class="mut">消耗 MP '+warpCost()+'，立刻回到'+LOC[sleepLoc()]+'，並把這趟的探索紀錄送給 AI。</div><button class="btn amb" data-m="warpout2">傳送</button><button class="btn" data-m="close">不用</button></div>');return}
  if(m==='warpout2'){closeModal();warpOut();return}
  if(m==='walk'){walkHome();return}
  if(m==='warpin'){closeModal();enterDungeon(a,'warp');return}
@@ -907,7 +907,7 @@ function roomGrid(){var np=Object.keys(G.proom||{}).length;return'<div class="rm
  return'<figure class="'+(on?'':'rm-off')+'"><img src="'+IMG_BASE+'room/isk_room_'+r[0]+'.webp" alt="" loading="lazy" onerror="this.parentNode.remove()"><figcaption>'+cap+'</figcaption></figure>'}).join('')+'</div>'}
 function nightPic(n){return IMG_BASE+(G.base?'room/isk_room_'+(n&&G.proom[n]?'personal':'hall'):'loc/isk_loc_inn')+'.webp'}
 function baseHtml(){var h='<h3>據點</h3><div class="card">';
- if(!G.base){h+='<div class="mut">殘火工坊被放款商人巴澤爾抵押著。替葛蕾妲還清 '+D.DEBT+' 納爾的債，工坊就歸隊伍使用：可以在這裡過夜、擴建房間、讓同伴留守，Warp 也會改回這裡。</div>';
+ if(!G.base){h+='<div class="mut">殘火工坊被放款商人巴澤爾抵押著。替葛蕾妲還清 '+D.DEBT+' 納爾的債，工坊就歸隊伍使用：可以在這裡過夜、擴建房間、讓同伴留守，傳送也會改回這裡。</div>';
   h+=G.guard[D.BASE_NEED]?'<button class="btn amb wide" data-m="debt" '+(G.pts>=D.DEBT?'':'disabled')+'>替葛蕾妲還債（'+D.DEBT+' 納爾）</button>':'<div class="mut">🔒 要先打倒'+FL[D.BASE_NEED].n+'的首領（空樹守）。</div>';return h+'</div>'}
  h+=roomGrid()+'<div class="mut">房間：工坊、大廳。擴建後的效果在結束一天時生效。</div>';
  Object.keys(D.ROOMS).forEach(function(k){var R0=D.ROOMS[k];h+='<div class="shop-item"><div class="nm">'+R0.n+'<small>'+R0.d+'</small></div>'+(G.rooms[k]?'<span class="tag ok">已擴建</span>':'<span class="price">'+R0.c+'</span><button class="btn" data-m="room" data-a="'+k+'" '+(G.pts>=R0.c?'':'disabled')+'>擴建</button>')+'</div>'});
@@ -1245,7 +1245,7 @@ function sbarHtml(){if(BT)return'<div class="mut">戰鬥中：打完後結果會
  var gl=goalHtml(),town=G.loc.charAt(0)==='p'?'p':'h',keys=Object.keys(LOC).filter(function(k){return(k.charAt(0)==='p'?'p':'h')===town});
  var lo='<div class="locs">'+keys.map(function(k){return'<button class="btn'+(G.loc===k?' cur':'')+'" data-act="goLoc" data-arg="'+k+'"'+(ST.busy?' disabled':'')+'>'+LOC[k]+'</button>'}).join('')+'<button class="btn" data-act="goLoc" data-arg="'+(town==='p'?'inn':'pguild')+'"'+(ST.busy?' disabled':'')+'>'+(town==='p'?'↩ 回灰榆鎮':'➜ 前往珀蘭城')+'</button></div>';
  var gd=gateDg(),en=gd?'<button class="btn amb wide" data-act="enterAsk"'+(ST.busy?' disabled':'')+' style="margin:0 0 8px">🌀 進入'+DG[gd].n+'</button>':'';
- if(bpv('warp'))en+='<button class="btn wide" data-act="warpAsk"'+(ST.busy?' disabled':'')+' style="margin:0 0 8px">✨ Warp 直接進入迷宮（MP '+warpCost()+'）</button>';
+ if(bpv('warp'))en+='<button class="btn wide" data-act="warpAsk"'+(ST.busy?' disabled':'')+' style="margin:0 0 8px">✨ 直接傳送進入迷宮（MP '+warpCost()+'）</button>';
  return gl+lo+en+'<div class="s-bar"><textarea id="s-in" placeholder="寫下你想做的事、想說的話…（Shift+Enter 送出）">'+esc(STdraft)+'</textarea><button class="btn amb" data-act="storySend"'+(ST.busy?' disabled':'')+'>送出</button></div>'}
 function bindStory(){var t=$('s-in');if(t){t.oninput=function(){STdraft=t.value};t.onkeydown=function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey||e.shiftKey)&&!e.isComposing){e.preventDefault();ACT.storySend()}}}}
 function faceOf(n){n=String(n||'').replace(/\u200b/g,'');for(var i=0;i<(D.FACE||[]).length;i++){if(D.FACE[i].n.indexOf(n)>=0)return D.FACE[i]}return null}
@@ -1336,7 +1336,7 @@ function dgUpdate(){if(!$('party'))return;var h='';
  else{$('en').innerHTML='';$('en')._h='';c='<div class="pad"><button class="btn" data-a="tl">↰ 左轉</button><button class="btn" data-a="fwd">↑ 前進</button><button class="btn" data-a="tr">↱ 右轉</button><button class="btn" data-a="sl">← 左移</button><button class="btn" data-a="back">↓ 後退</button><button class="btn" data-a="sr">→ 右移</button>';
   if(onSpring())c+='<button class="btn amb wide" data-c="spring">⬛ 入口小房間（休息／回地面）</button>';
   if(G.items.stone>0)c+='<button class="btn wide" data-m="stone">🪨 歸途石（回地面）×'+G.items.stone+'</button>';
-  if(bpv('warp'))c+='<button class="btn wide" data-m="warpout"'+(G.mp>=warpCost()?'':' disabled')+'>🌀 Warp 回灰榆鎮（MP '+warpCost()+'）</button>';
+  if(bpv('warp'))c+='<button class="btn wide" data-m="warpout"'+(G.mp>=warpCost()?'':' disabled')+'>🌀 傳送回灰榆鎮（MP '+warpCost()+'）</button>';
   if(unitSkills(G).indexOf('walk')>=0&&!onSpring())c+='<button class="btn wide" data-m="walk"'+(G.mp>=SK.walk.mp?'':' disabled')+'>🧭 迷宮行走：回本層入口（MP '+SK.walk.mp+'）</button>';
   if(onStairs())c+='<button class="btn amb wide" data-c="descend">▼ 走下階梯</button>';c+='</div>'}
  if($('ctrl')._h!==c){$('ctrl')._h=c;$('ctrl').innerHTML=c}}
@@ -1393,7 +1393,7 @@ function compJobMenu(n){var p=person(n);if(!p)return;var h='<h3>'+esc(n)+' 的�
  Object.keys(p.jobs).forEach(function(j){var J=JOB[j],on=p.job===j;h+='<button class="btn'+(on?' amb':'')+'" data-m="cjob" data-a="'+esc(n)+'" data-j="'+j+'"'+((on||!bpv('jobset')||bpLocked())?' disabled':'')+'>'+J.n+' Lv.'+p.jobs[j].lv+(on?'（啟用中）':'')+'<div class="mut">'+J.d+'　技能：'+(J.skills.filter(function(x){return p.jobs[j].lv>=x[1]}).map(function(x){return SK[x[0]].n}).join('、')||'無')+'</div></button>'});
  h+='<button class="btn" data-m="close">關閉</button>';modal(h)}
 function setCompJob(n,j){var p=person(n);if(!p||!p.jobs[j]||!bpv('jobset')||bpLocked())return;var b=st(p);p.job=j;var a=st(p);p.hp=a.hp;p.mp=a.mp;persist();compJobMenu(n);render()}
-function warpAsk(){if(!bpv('warp')||G.in||BT)return;var h='<div data-lock><h3>🌀 Warp 進入迷宮</h3><div class="mut">消耗 MP '+warpCost()+'（目前 '+G.mp+'），直接到選的樓層，不用走到入口、也不用付入場費。</div>';
+function warpAsk(){if(!bpv('warp')||G.in||BT)return;var h='<div data-lock><h3>🌀 傳送進入迷宮</h3><div class="mut">消耗 MP '+warpCost()+'（目前 '+G.mp+'），直接到選的樓層，不用走到入口、也不用付入場費。</div>';
  Object.keys(DG).forEach(function(k){h+='<div class="mut" style="margin-top:6px">'+DG[k].n+'</div><div class="btns">'+startFloors(k).map(function(f){return'<button class="btn" data-m="warpin" data-a="'+f+'"'+(G.mp>=warpCost()?'':' disabled')+'>第'+FL[f].lv+'層</button>'}).join('')+'</div>'});
  modal(h+'<button class="btn" data-m="close">取消</button></div>')}
 var ACT={
@@ -1420,7 +1420,7 @@ var ACT={
  reset:function(){modal('<div data-lock><h3>確定要重新開始？</h3><div class="mut">這台裝置上的進度會全部清除。</div><div class="btns"><button class="btn red" data-act="doReset">清除</button><button class="btn" data-m="close">取消</button></div></div>')},
  doReset:function(){var oc=G.conv;bakNow();G=fresh();fixSave();G.conv=oc;BT=null;CUR=null;FD={};DL=[];closeModal();formAgain();persist();TAB='story';DGMODE=null;render()},
  tourNext:function(i){showTour(+i)},guide:function(){guideOpen()},tourEnd:function(){G.tourDone=true;persist();closeModal()}};
-var TOUR=[['📒 探索手帳','這是你的手帳。上方隨時顯示生命、納爾、等級和所在位置。數值都由手帳記錄，AI 不會改。'],['地面：劇情','在「劇情」頁和 AI 對話，用下方按鈕前往各個地點。探索者公會與商人公會可以買補給，殘火工坊可以強化攻擊與防禦、打造裝備、把魔物卡片融進裝備。'],['迷宮：自己走','走到迷宮入口按「進入迷宮」，就會進入第一人稱的迷宮，這期間不會和 AI 對話。走到魔物身上就開打。每層起點的黑牆可以休息或回地面。'],['樓層與首領','每一層都有首領房。打倒首領後，通往下一層的路才會打開，之後也能從入口直接選那一層。魔物的等級等於樓層數。'],['戰鬥','回合選單：攻擊、技能、防禦、道具、逃跑。所有人依敏捷輪流行動，同伴會自己判斷要做什麼。技能耗 MP，MP 只有在入口小房間休息或回地面時才會回復。首領戰時門會關上，逃不掉。'],['獎勵點數與職業','你帶著 99 點獎勵點數來到這個世界，按上方的「🎲」或狀態頁就能分配：鑑定、職業設定、多開職業欄、經驗倍率、異界之劍、Warp……全部搶同一池點數，在地面可以隨時重配。第一職業每升一級，點數多 1 點。職業靠特定行動取得，條件寫在狀態頁。'],['隊伍與站位','最多六人，前衛、後衛各三人，在「狀態」頁調整。近戰的敵人只打得到前衛，會詠唱或遠程的敵人才打得到後衛。全隊倒下不會結束遊戲，但會被拖回地面並損失三成納爾。'],['一天的循環','白天下迷宮，回到地面後在狀態頁按「🌙 結束這一天」，選一位同伴共度夜晚。沒帶下去的同伴會留守，各自有產出（只有當天有人下迷宮才算）。打倒灰榆第 4 層首領後，可以在殘火工坊替葛蕾妲還債，把工坊變成據點。'],['離開迷宮','回地面時，這趟的探索紀錄會一次送給 AI，由它接寫回到地面的場面。若全隊覆沒，本局結束。']];
+var TOUR=[['📒 探索手帳','這是你的手帳。上方隨時顯示生命、納爾、等級和所在位置。數值都由手帳記錄，AI 不會改。'],['地面：劇情','在「劇情」頁和 AI 對話，用下方按鈕前往各個地點。探索者公會與商人公會可以買補給，殘火工坊可以強化攻擊與防禦、打造裝備、把魔物卡片融進裝備。'],['迷宮：自己走','走到迷宮入口按「進入迷宮」，就會進入第一人稱的迷宮，這期間不會和 AI 對話。走到魔物身上就開打。每層起點的黑牆可以休息或回地面。'],['樓層與首領','每一層都有首領房。打倒首領後，通往下一層的路才會打開，之後也能從入口直接選那一層。魔物的等級等於樓層數。'],['戰鬥','回合選單：攻擊、技能、防禦、道具、逃跑。所有人依敏捷輪流行動，同伴會自己判斷要做什麼。技能耗 MP，MP 只有在入口小房間休息或回地面時才會回復。首領戰時門會關上，逃不掉。'],['獎勵點數與職業','你帶著 99 點獎勵點數來到這個世界，按上方的「🎲」或狀態頁就能分配：鑑定、職業設定、多開職業欄、經驗倍率、異界之劍、傳送……全部搶同一池點數，在地面可以隨時重配。第一職業每升一級，點數多 1 點。職業靠特定行動取得，條件寫在狀態頁。'],['隊伍與站位','最多六人，前衛、後衛各三人，在「狀態」頁調整。近戰的敵人只打得到前衛，會詠唱或遠程的敵人才打得到後衛。全隊倒下不會結束遊戲，但會被拖回地面並損失三成納爾。'],['一天的循環','白天下迷宮，回到地面後在狀態頁按「🌙 結束這一天」，選一位同伴共度夜晚。沒帶下去的同伴會留守，各自有產出（只有當天有人下迷宮才算）。打倒灰榆第 4 層首領後，可以在殘火工坊替葛蕾妲還債，把工坊變成據點。'],['離開迷宮','回地面時，這趟的探索紀錄會一次送給 AI，由它接寫回到地面的場面。若全隊覆沒，本局結束。']];
 function showTour(i){i=i||0;var t=TOUR[i];modal('<div data-lock><h4>'+t[0]+'（'+(i+1)+'/'+TOUR.length+'）</h4><div>'+t[1]+'</div><div class="btns">'+(i<TOUR.length-1?'<button class="btn amb" data-act="tourNext" data-arg="'+(i+1)+'">下一步</button><button class="btn" data-act="tourEnd">略過</button>':'<button class="btn amb" data-act="tourEnd">開始</button>')+'</div></div>')}
 
 // ===== 精靈與第一人稱畫面 =====
