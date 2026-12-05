@@ -622,6 +622,19 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     ok(/isk_room_personal/.test(T.nightPic('葛蕾妲')) && /isk_room_hall/.test(T.nightPic(null)), '夜晚縮圖：個人房／大廳');
     T.nightMenu(); const mh = T.modalHtml(); ok((mh.match(/class="nt-th"/g) || []).length >= 2, '結束一天選單有縮圖');
   }
+  { // M4-8 指南與目前目標
+    T.act2('doReset'); const g = T.G(); g.started = true; g.tourDone = true; g.name = '測'; T.fixSave();
+    ok(/第一次走進灰榆迷宮/.test(T.goalNow()), '目標 1：第一次進迷宮');
+    g.jc = { entered: 1 }; ok(/第 1 層的首領/.test(T.goalNow()), '目標 2：第 1 層首領');
+    g.guard = { 1: true, 2: true }; ok(/第 4 層的首領（目前打到第 2 層）/.test(T.goalNow()), '目標 3：顯示目前樓層');
+    g.guard[3] = g.guard[4] = true; g.pts = 1234; ok(/3,000 納爾.*目前 1234 納爾/.test(T.goalNow()), '目標 4：還債與目前納爾');
+    g.base = 1; ok(/個人房/.test(T.goalNow()), '目標 5：個人房');
+    g.proom = { '葛蕾妲': 1 }; ok(/珀蘭大迷宮/.test(T.goalNow()), '目標 6：珀蘭');
+    g.flags.poEnter = 1; ok(/自由探索/.test(T.goalNow()), '目標 7：自由探索');
+    g.guard[7] = true; ok(!/灰榆之心|結局|第 7 層/.test(T.goalNow()), '目標不提結局');
+    T.guideOpen(); const mh = T.modalHtml(); ok((mh.match(/<details>/g) || []).length === 8 && /新人須知/.test(mh) && /gd-note/.test(mh), '指南八章可展開');
+    ok(!/灰榆之心|成熟|封閉|遷移|沉默|赫爾嘉|伊瑟琳|蜜絲緹|奧黛菈|瑪蓮|蓓姬|朵莉/.test(JSON.stringify(D.GUIDE)), '指南不洩露結局、真相與同伴名字');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();
