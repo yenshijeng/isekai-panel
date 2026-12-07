@@ -1194,13 +1194,13 @@ function arm(){if(!G.started){post({t:'arm',off:true});post({t:'pre',obj:compact
 var FORM=null,FORMTXT='';
 function formFill(t){if(t&&/你的名字[：:]/.test(t))FORMTXT=String(t);if(G.started||!t)return;var m=String(t).match(/你的名字[：:]\s*([^\n]+)/);if(!m)return;var nm=m[1].trim().slice(0,12);if(!nm||FORM===nm)return;FORM=nm;G.name=nm;var el=$('su-name');if(el&&!el.value)el.value=nm;toast('已帶入開局表單的名字：'+nm)}
 window.addEventListener('message',onHostMsg);
-function tWalk(to){if(!G.in)return{ok:false,why:'不在迷宮'};if(BT)return{ok:false,why:'戰鬥中'};if(moving())return{ok:false,why:'移動中'};
+function tWalk(to){if(!G.in)return{ok:false,why:'不在迷宮'};if(BT)return{ok:false,why:'戰鬥中'};if(moving())snapView();
  var goal=function(x,y){if(to==='stairs')return CUR[y][x]==='>';if(to==='exit')return x===1&&y===1;return !!fd(G.f).feats.find(function(ft){return ft.type==='mon'&&ft.x===x&&ft.y===y&&feAlive(G.f,ft)})};
  var N=CUR.length,prev={},q=[[G.x,G.y]],k0=G.x+','+G.y,found=null;prev[k0]=null;
  while(q.length&&!found){var c=q.shift();for(var k=0;k<4;k++){var nx=c[0]+DX[k],ny=c[1]+DY[k],kk=nx+','+ny;if(prev.hasOwnProperty(kk))continue;var cell=CUR[ny]&&CUR[ny][nx];if(!cell||cell==='#'||(cell==='D'&&!(G.keys>0)))continue;prev[kk]=c[0]+','+c[1];if(goal(nx,ny)){found=kk;break}if(cell!=='H'&&!featAt(nx,ny,['mon','boss','nest']))q.push([nx,ny])}}
  if(!found)return{ok:false,why:'找不到目標',x:G.x,y:G.y};
  var step=found;while(prev[step]!==k0)step=prev[step];var sp=step.split(','),dx=+sp[0]-G.x,dy=+sp[1]-G.y,need=[0,1,2,3].find(function(k){return DX[k]===dx&&DY[k]===dy}),d=dir();
- if(need===d)act('fwd');else if(need===(d+1)%4)act('tr');else act('tl');return{ok:true,x:G.x,y:G.y,d:d,need:need}}
+ if(need===d)act('fwd');else if(need===(d+1)%4)act('tr');else act('tl');if(moving())snapView();return{ok:true,x:G.x,y:G.y,d:d,need:need}}
 function onHostMsg(e){var d=e.data;if(!P||e.source!==P||!d||d.lt!==1)return;if(!BOOTED){QUEUE.push(e);return}
  if(d.t==='conv'){onConv(String(d.id||''),d.u|0);return}
  if(d.t==='events'){var r=ingest(d.text,d.body,String(d.id||'').split(':')[2]||'');if(r.status==='error'&&ST.busy){post({t:'ingested',id:d.id,status:'partial',msg:''});return}if(r.status==='done')ST.evs=ST.evs.filter(function(x){return x!=='看不懂這段資料'});if(r.status!=='nosave'&&r.msg){String(r.msg).split(/[；;]/).forEach(function(x){x=x.trim();if(x&&ST.evs.indexOf(x)<0)ST.evs.push(x)});if(ST.evs.length>6)ST.evs=ST.evs.slice(-6);if(TAB==='story')render()}post({t:'ingested',id:d.id,status:r.status,msg:r.msg})}
