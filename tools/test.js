@@ -457,7 +457,7 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
        { type: 'npc', name: '鐵匠老爹', who: '五十多歲的矮人鐵匠，他很固執' }, { type: 'npc', name: '魚人商', who: '商人', race: '魚人', sex: '男' }]);
   { const m = T.genMap();
     ok(m['路卡斯'] === 'fox_m' || m['路卡斯'] === 'unknown', '狐人自動判斷：' + m['路卡斯']);
-    ok(m['藥草婆婆'] === 'hum_f_o' && m['哈斯克'] === 'hum_m_m' && m['某人'] === 'unknown' && m['鐵匠老爹'] === 'dwf_m' && m['魚人商'] === 'unknown', '種族、性別、年齡判斷與明寫：' + JSON.stringify(m));
+    ok(m['藥草婆婆'] === 'hum_f_o' && m['哈斯克'] === 'hum_m_m_war' && m['某人'] === 'unknown' && m['鐵匠老爹'] === 'dwf_m' && m['魚人商'] === 'unknown', '種族、性別、年齡判斷與明寫：' + JSON.stringify(m));
     ok(!('葛蕾妲' in m) && !('赫爾嘉' in m), '有專屬頭像的人不進通用名單');
     ok(/gen\/isk_g_hum_f_o\.webp/.test(T.faceD('【藥草婆婆】「你身上味道很怪。」')), '劇情頁名單外的人配通用頭像');
     ok(/isk_g_hum_m_m/.test(T.ui('stat')), '人物誌顯示頭像'); }
@@ -654,6 +654,21 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     ok(/hum_m_m/.test(T.faceD('【灰袍男子】站住。')), '劇情頁陌生人有頭像');
     ok(T.fw('你好,我是誰?') === '你好，我是誰？' && T.fw('HP: 10, MP: 5') === 'HP: 10, MP: 5', '全形標點只改中文句');
     const tr = T.tailRaw(); ok(/外貌稱呼/.test(tr) && /只記主角與隊伍自己的得失/.test(tr) && /"plan"/.test(tr) && /"gone"/.test(tr) && /"rel"/.test(tr), '提醒文字有新規則');
+  }
+  { // M4-12 通用頭像職業
+    T.act2('doReset'); const g = T.G(); g.started = true; g.tourDone = true; g.name = '測'; T.fixSave();
+    ok(T.genJob('灰榆鎮的情報販子') === 'rog' && T.genJob('騎士團長') === 'nob' && T.genJob('小神殿的巫女') === 'pri' && T.genJob('鐵匠鋪老闆') === 'mer' && T.genJob('傭兵') === 'war' && T.genJob('鍊金術士') === 'mag' && T.genJob('農夫') === '', '從身分猜職業');
+    ok(T.genJob('平民') === '-' && T.genJob('盜賊') === 'rog', 'AI 寫的職業');
+    T.apply({ type: 'npc', name: '甲衛兵', who: '城門衛兵', sex: '男', age: '青年' }); ok(T.genCode(g.lore.npc['甲衛兵']) === 'hum_m_y_war', '人類戰士');
+    T.apply({ type: 'npc', name: '乙', who: '路人', race: '狐人', sex: '女', job: '神職' }); ok(T.genCode(g.lore.npc['乙']) === 'fox_f_mag', '亞人神職用法術系');
+    T.apply({ type: 'npc', name: '丙', who: '雜貨店老闆', race: '矮人', sex: '男' }); ok(T.genCode(g.lore.npc['丙']) === 'dwf_m', '亞人商人用原本頭像');
+    T.apply({ type: 'npc', name: '丁', who: '農夫', sex: '女', age: '老年' }); ok(T.genCode(g.lore.npc['丁']) === 'hum_f_o', '猜不出職業用原本頭像');
+    T.apply({ type: 'npc', name: '甲衛兵', job: '平民' }); ok(T.genCode(g.lore.npc['甲衛兵']) === 'hum_m_y', '改成平民');
+    ok(T.faceGuess('衛兵大叔') === 'hum_m_m_war', '外貌稱呼也看職業');
+    const fs = require('fs'); const miss = [];
+    for (const r of ['hum']) for (const sx of ['m', 'f']) for (const a of ['y', 'm', 'o']) for (const j of ['war', 'mer', 'mag', 'rog', 'pri', 'nob']) if (!fs.existsSync(path.join(root, 'img/gen/isk_g_' + r + '_' + sx + '_' + a + '_' + j + '.webp'))) miss.push(r + sx + a + j);
+    for (const r of ['tig', 'fox', 'rab', 'elf', 'drg', 'dwf']) for (const sx of ['m', 'f']) for (const j of ['war', 'mag', 'rog']) if (!fs.existsSync(path.join(root, 'img/gen/isk_g_' + r + '_' + sx + '_' + j + '.webp'))) miss.push(r + sx + j);
+    ok(!miss.length, '72 張職業頭像都在：' + miss.join(','));
   }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
