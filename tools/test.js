@@ -427,8 +427,8 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
   ok(g.lore.npc['洛文'] && g.lore.npc['洛文'].who === '旅館的廚子' && g.lore.misc['北邊的枯井'], '人物與見聞收進手帳：' + r1.msg);
   ing([{ type: 'npc', name: '洛文', where: '殘火工坊' }]); ok(g.lore.npc['洛文'].where === '殘火工坊' && g.lore.npc['洛文'].who === '旅館的廚子', '同一人再出現只更新');
   // 記憶補強：剛宣告的不補；滿 LORE_GAP 回合後，被提到才補
-  let ca = JSON.stringify(T.compact()); ok(!/洛文/.test(ca) && !/北邊的枯井/.test(ca), '剛宣告的人物見聞，這回合不重送');
-  g.lmen = ['n:洛文']; ca = JSON.stringify(T.compact()); ok(!/洛文/.test(ca), '3 回合內被提到也不重送');
+  let ca = JSON.stringify(T.compact()); ok(!/洛文｜/.test(ca) && !/北邊的枯井/.test(ca), '剛宣告的人物見聞，這回合不重送（人物動向另計）');
+  g.lmen = ['n:洛文']; ca = JSON.stringify(T.compact()); ok(!/洛文｜/.test(ca), '3 回合內被提到也不重送');
   g.turns = (g.turns | 0) + D.LORE_GAP; ca = JSON.stringify(T.compact());
   ok(/人物誌/.test(ca) && /洛文/.test(ca) && !/北邊的枯井/.test(ca), '滿 3 回合、上一則回覆提到 → 補人物誌；沒提到的不送');
   let pk = T.lorePick(); ok(pk.pool.some(e => e.k === 'm:北邊的枯井' && e.a.includes('北邊')), '沒提到的進候選池給載入器比對玩家訊息（含簡稱）');
@@ -634,6 +634,26 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     g.guard[7] = true; ok(!/灰榆之心|結局|第 7 層/.test(T.goalNow()), '目標不提結局');
     T.guideOpen(); const mh = T.modalHtml(); ok((mh.match(/<details>/g) || []).length === 8 && /新人須知/.test(mh) && /gd-note/.test(mh), '指南八章可展開');
     ok(!/灰榆之心|成熟|封閉|遷移|沉默|赫爾嘉|伊瑟琳|蜜絲緹|奧黛菈|瑪蓮|蓓姬|朵莉/.test(JSON.stringify(D.GUIDE)), '指南不洩露結局、真相與同伴名字');
+  }
+  { // M4-11 參考修仙：人物動向、離場、關係、送書轉技能、全形標點
+    T.act2('doReset'); const g = T.G(); g.started = true; g.tourDone = true; g.name = '測'; T.fixSave();
+    T.apply({ type: 'npc', name: '老歐', who: '鐵匠', where: '鐵匠鋪', plan: '明天去公會交貨', rel: '友好' });
+    T.apply({ type: 'npc', name: '灰狼', who: '盜賊', where: '下水道', rel: '仇視' });
+    const mv = T.npcMoves(); ok(mv[0] === '灰狼＠下水道' && mv[1] === '老歐＠鐵匠鋪；明天去公會交貨', '人物動向：最近更新的在前，帶打算');
+    ok(g.lore.npc['灰狼'].rel === '敵對' && T.npcRel('很信任') === '信任' && T.npcRel('xx') === '', '關係正規化');
+    const c = T.compact(); ok(Array.isArray(c['人物動向（不在場時照這個自己行動）']), '動向送給 AI');
+    const r = T.apply({ type: 'npc', name: '灰狼', gone: '被騎士團處決' }); ok(/離場/.test(r) && !T.npcMoves().some(x => /灰狼/.test(x)), '離場後不在動向');
+    ok(T.loreAll().some(e => /^✝灰狼/.test(e.l) && /已離場/.test(e.l)), '記憶補強標 ✝');
+    const lh = T.loreHtml(); ok(/✝ 灰狼/.test(lh) && /友好/.test(lh) && /打算：明天去公會交貨/.test(lh), '人物誌顯示關係、打算、離場');
+    T.apply({ type: 'npc', name: '老歐', where: '公會' }); ok(g.lore.npc['老歐'].plan === '明天去公會交貨' && g.lore.npc['老歐'].rel === '友好', '只更新 where 時保留打算與關係');
+    ok(T.giftSkill({ name: '火球術秘笈', kind: '物品' }).name === '火球術' && T.giftSkill({ name: '《流雲步》' }).name === '流雲步', '技能書轉技能');
+    ok(T.giftSkill({ name: '鐵劍', kind: '武器' }) === null && T.giftSkill({ name: '劍譜', kind: '武器' }) === null && T.giftSkill({ name: '回復藥' }) === null, '一般物品不轉');
+    const n0 = g.offers.length; T.apply({ type: 'gift', name: '冰槍魔導書', kind: '物品', from: '老歐' });
+    const o = g.offers[g.offers.length - 1]; ok(g.offers.length === n0 + 1 && o.t === 'skill' && o.name === '冰槍' && o.kind === '魔法', '送魔導書變成待確認的魔法技能');
+    ok(T.faceGuess('灰袍男子') === 'hum_m_m' && T.faceGuess('白髮老婆婆') === 'hum_f_o' && T.faceGuess('旁白') === '' && T.faceGuess('神秘人') === '', '外貌稱呼配通用頭像');
+    ok(/hum_m_m/.test(T.faceD('【灰袍男子】站住。')), '劇情頁陌生人有頭像');
+    ok(T.fw('你好,我是誰?') === '你好，我是誰？' && T.fw('HP: 10, MP: 5') === 'HP: 10, MP: 5', '全形標點只改中文句');
+    const tr = T.tailRaw(); ok(/外貌稱呼/.test(tr) && /只記主角與隊伍自己的得失/.test(tr) && /"plan"/.test(tr) && /"gone"/.test(tr) && /"rel"/.test(tr), '提醒文字有新規則');
   }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
