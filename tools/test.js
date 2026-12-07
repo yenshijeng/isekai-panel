@@ -670,6 +670,13 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     for (const r of ['tig', 'fox', 'rab', 'elf', 'drg', 'dwf']) for (const sx of ['m', 'f']) for (const j of ['war', 'mag', 'rog']) if (!fs.existsSync(path.join(root, 'img/gen/isk_g_' + r + '_' + sx + '_' + j + '.webp'))) miss.push(r + sx + j);
     ok(!miss.length, '72 張職業頭像都在：' + miss.join(','));
   }
+  { // M6 同一則回覆的事件只收一次
+    T.act2('doReset'); const g = T.G(); g.started = true; g.tourDone = true; g.name = '測'; T.fixSave();
+    const blk = JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'gift', name: '舊短刀', kind: '武器', n: 1, from: '葛蕾妲' }] });
+    const n0 = g.offers.length; T.ingest(blk, '', 'abc'); T.ingest(blk + '\n', '', 'abc');
+    ok(g.offers.length === n0 + 1, '同一則回覆空白不同的同一組事件只收一次');
+    T.ingest(blk + '\n\n', '', 'xyz'); ok(g.offers.length === n0 + 2, '不同回覆的同一組事件照收');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();

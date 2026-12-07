@@ -1152,15 +1152,16 @@ function apply(ev){var t=ev&&ev.type;
 function parseLoose(txt){txt=String(txt||'').trim().replace(/^```\s*isk\s*/i,'').replace(/```\s*$/,'').trim();
  try{return JSON.parse(txt)}catch(e){}try{return JSON.parse(txt.replace(/,\s*([}\]])/g,'$1').replace(/[“”]/g,'"'))}catch(e){}
  var m=txt.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0].replace(/,\s*([}\]])/g,'$1'))}catch(e){}}return null}
-function ingest(text,body){if(!G.started)return{status:'nosave',msg:'探索手帳尚未啟用'};
+function ingest(text,body,mid){if(!G.started)return{status:'nosave',msg:'探索手帳尚未啟用'};
  var h=djb(String(text))+':'+String(text).length;if(G.processed.indexOf(h)>=0)return{status:'done',msg:'已處理過'};
  var o=parseLoose(text);if(!o)return{status:'error',msg:'看不懂這段資料'};
  var evs=Array.isArray(o)?o:(o.events||(o.type?[o]:[]));var done=[],bad=[];
+ var hn=mid?'n'+djb(JSON.stringify(evs))+':'+mid:'';if(hn&&G.processed.indexOf(hn)>=0){G.processed.push(h);return{status:'done',msg:''}}
  var PR=G.postRes;if(PR)evs=evs.filter(function(ev){var t=ev&&ev.type,n=parseInt(ev&&ev.n,10);if(t==='hp'&&n<0){bad.push('略過重複的扣血（戰鬥傷害已在手帳算過）');return false}if(t==='points'&&n===PR.pts&&n>0){bad.push('略過重複的納爾（戰利品已入帳）');PR.pts=-1;return false}return true});G.postRes=null;
  if(G.repair)evs=evs.filter(function(ev){var t=ev&&ev.type;if(REP_OK.indexOf(t)>=0)return true;bad.push('補登回合不收 '+t);return false});
  var oid0=G.oid|0;evs.forEach(function(ev){try{var r=apply(ev);if(r)done.push(r)}catch(x){bad.push(String(x.message||x))}});
  if(body)G.offers.forEach(function(o){if(o.id>oid0&&!inBody(o.name,body))o.warn=1});
- G.processed.push(h);if(G.processed.length>200)G.processed.shift();persist();render();
+ G.processed.push(h);if(hn)G.processed.push(hn);while(G.processed.length>200)G.processed.shift();persist();render();
  var msg=done.join('；')+(bad.length?'（略過：'+bad.join('、')+'）':'');if(msg)toast('探索手帳更新：'+msg);return{status:'done',msg:msg}}
 
 // ===== 與載入器溝通 =====
@@ -1195,9 +1196,9 @@ function formFill(t){if(t&&/你的名字[：:]/.test(t))FORMTXT=String(t);if(G.s
 window.addEventListener('message',onHostMsg);
 function onHostMsg(e){var d=e.data;if(!P||e.source!==P||!d||d.lt!==1)return;if(!BOOTED){QUEUE.push(e);return}
  if(d.t==='conv'){onConv(String(d.id||''),d.u|0);return}
- if(d.t==='events'){var r=ingest(d.text,d.body);if(r.status!=='nosave'&&r.msg){String(r.msg).split(/[；;]/).forEach(function(x){x=x.trim();if(x&&ST.evs.indexOf(x)<0)ST.evs.push(x)});if(ST.evs.length>6)ST.evs=ST.evs.slice(-6);if(TAB==='story')render()}post({t:'ingested',id:d.id,status:r.status,msg:r.msg})}
+ if(d.t==='events'){var r=ingest(d.text,d.body,String(d.id||'').split(':')[2]||'');if(r.status==='error'&&ST.busy){post({t:'ingested',id:d.id,status:'partial',msg:''});return}if(r.status==='done')ST.evs=ST.evs.filter(function(x){return x!=='看不懂這段資料'});if(r.status!=='nosave'&&r.msg){String(r.msg).split(/[；;]/).forEach(function(x){x=x.trim();if(x&&ST.evs.indexOf(x)<0)ST.evs.push(x)});if(ST.evs.length>6)ST.evs=ST.evs.slice(-6);if(TAB==='story')render()}post({t:'ingested',id:d.id,status:r.status,msg:r.msg})}
  else if(d.t==='form')formFill(d.text);
- else if(d.t==='tclick'){var q=String(d.q||''),el=[].slice.call(document.querySelectorAll('button,summary,a,label,[data-act],[data-m],[data-send],[data-a],.btn')).filter(function(x){return x.getClientRects().length&&(x.textContent||'').indexOf(q)>=0})[d.i|0];if(el)el.click();post({t:'tres',ok:!!el,q:q})}
+ else if(d.t==='tclick'){var q=String(d.q||''),el=[].slice.call(document.querySelectorAll('button,summary,a,label,[data-act],[data-m],[data-send],[data-a],.btn')).filter(function(x){return x.getClientRects().length&&(x.textContent||'').indexOf(q)>=0})[d.i|0];if(el){if(el.dataset&&el.dataset.a&&!el.dataset.m)el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));else el.click()}post({t:'tres',ok:!!el,q:q})}
  else if(d.t==='tval'){var iv=document.querySelector(String(d.sel||''));if(iv){iv.value=String(d.v||'');iv.dispatchEvent(new Event('input',{bubbles:true}));iv.dispatchEvent(new Event('change',{bubbles:true}))}post({t:'tres',ok:!!iv})}
  else if(d.t==='tdump'){var tx=(document.body.innerText||'');post({t:'tres',text:tx.slice(0,d.n||6000),imgs:[].slice.call(document.images).filter(function(x){return x.getClientRects().length}).map(function(x){return x.src.replace(/^.*\/img\//,'')+(x.naturalWidth?'':'(未載入)')}).slice(0,40)})}
  else if(d.t==='repair'){G.repair={sid:ST.id,at:Date.now()};ST.miss=[];persist();if(TAB==='story')render()}
