@@ -500,7 +500,7 @@ function summary(ending){var r=R(),L=['【探索紀錄】'],f0=r.from||G.f;
  if(r.cards&&r.cards.length)L.push('魔物卡片：'+r.cards.join('、'));if(r.broke&&r.broke.length)L.push('替身發動：'+r.broke.join('、'));
  if(r.fee)L.push('入場費：'+r.fee+' 納爾');
  var team=G.party.map(function(n){return n+(r.downs[n]?'（途中倒地過）':'（正常）')}).join('、');
- if(team)L.push('同伴：'+team);if(r.nest)L.push('清掉了一間魔物房。');
+ if(team)L.push('一起下迷宮的同伴（全程同行、一起戰鬥，一起穿過黑牆回來）：'+team);if(r.nest)L.push('清掉了一間魔物房。');
  if(r.warpIn)L.push('進入方式：傳送（主角的能力，外人看不見）。');
  if(r.stone)L.push('離開方式：用掉一顆歸途石，直接回到地面。');if(r.warp)L.push('離開方式：傳送，直接回到'+LOC[sleepLoc()]+'。');
  if(r.chance&&r.chance.length)L.push('招募契機：'+r.chance.join('；')+'（可以安排相遇的場面，並在合適時用 ally_join 讓她加入）');
@@ -740,7 +740,7 @@ function noteDowns(){BT.party.forEach(function(p){if(p.side==='a'&&p.hp<=0)R().d
 function finishBt(){G.battle=null;BT=null;DGMODE=null;persist();var e=document.getElementById('en');if(e){e.innerHTML='';e._h=''}}
 function surfaceReport(res,extra){var c=BT.cfg,cnt={};BT.foes.forEach(function(f){cnt[f.name]=(cnt[f.name]||0)+1});
  var team=BT.party.slice(1).map(function(p){return p.name+(p.hp<=0?'（倒地）':'')}).join('、');
- return '【戰鬥結果】地面｜'+(c.where||LOC[G.loc])+'｜結果：'+res+'\n敵人：'+Object.keys(cnt).map(function(k){return k+'×'+cnt[k]}).join('、')+'\n你的生命：'+G.hp+'/'+mhp()+(team?'\n同伴：'+team:'')+(extra?'\n'+extra:'')}
+ return '【戰鬥結果】地面｜'+(c.where||LOC[G.loc])+'｜結果：'+res+'\n敵人：'+Object.keys(cnt).map(function(k){return k+'×'+cnt[k]}).join('、')+'\n你的生命：'+G.hp+'/'+mhp()+(team?'\n一起戰鬥的同伴：'+team:'')+(extra?'\n'+extra:'')}
 function win(){BT.over='win';sync();var c=BT.cfg,xp=0,pts=0,k={};BT.foes.forEach(function(f){xp+=f.tr.xp;pts+=f.tr.pts;k[f.name]=(k[f.name]||0)+1});
  if(c.ctx==='dg')noteDowns();standUp();G.pts+=pts;var ups=gainXp(BT.foes,c.ctx==='dg'?lvOf(G.f):1);xp=Math.round(xp*expMult());
  G.today.xp+=xp;Object.keys(k).forEach(function(n){var sp=spOf(n);G.today.kills[sp]=(G.today.kills[sp]|0)+k[n]});var bty=bountyHit(k);
@@ -1153,7 +1153,7 @@ function parseLoose(txt){txt=String(txt||'').trim().replace(/^```\s*isk\s*/i,'')
  try{return JSON.parse(txt)}catch(e){}try{return JSON.parse(txt.replace(/,\s*([}\]])/g,'$1').replace(/[“”]/g,'"'))}catch(e){}
  var m=txt.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0].replace(/,\s*([}\]])/g,'$1'))}catch(e){}}return null}
 function ingest(text,body,mid){if(!G.started)return{status:'nosave',msg:'探索手帳尚未啟用'};
- var h=djb(String(text))+':'+String(text).length;if(G.processed.indexOf(h)>=0)return{status:'done',msg:'已處理過'};
+ var h=djb(String(text))+':'+String(text).length;if(G.processed.indexOf(h)>=0)return{status:'done',msg:''};
  var o=parseLoose(text);if(!o)return{status:'error',msg:'看不懂這段資料'};
  var evs=Array.isArray(o)?o:(o.events||(o.type?[o]:[]));var done=[],bad=[];
  var hn=mid?'n'+djb(JSON.stringify(evs))+':'+mid:'';if(hn&&G.processed.indexOf(hn)>=0){G.processed.push(h);return{status:'done',msg:''}}
@@ -1166,7 +1166,7 @@ function ingest(text,body,mid){if(!G.started)return{status:'nosave',msg:'探索�
 
 // ===== 與載入器溝通 =====
 function post(m){if(P)try{P.postMessage(Object.assign({lt:1},m),'*')}catch(e){}}
-function compact(pk){var o={'位置':G.in?'迷宮：'+FL[G.f].n:LOC[G.loc],'等級':G.lv,'生命':G.hp+'/'+mhp(),'MP':G.mp+'/'+mmp(),'站位':rowOf(G)==='f'?'前衛':'後衛','職業':G.active.map(function(j){return JOB[j].n+' Lv.'+G.jobs[j].lv}).join('、'),'納爾':G.pts,'攻擊強化':(G.ua|0),'防禦強化':(G.ud|0),'卡片':Object.keys(G.cards||{}).filter(function(k){return G.cards[k]>0}).map(function(k){return k+'×'+G.cards[k]}).join('、')||'無'};
+function compact(pk){var o={'主角':G.name||'','位置':G.in?'迷宮：'+FL[G.f].n:LOC[G.loc],'等級':G.lv,'生命':G.hp+'/'+mhp(),'MP':G.mp+'/'+mmp(),'站位':rowOf(G)==='f'?'前衛':'後衛','職業':G.active.map(function(j){return JOB[j].n+' Lv.'+G.jobs[j].lv}).join('、'),'納爾':G.pts,'攻擊強化':(G.ua|0),'防禦強化':(G.ud|0),'卡片':Object.keys(G.cards||{}).filter(function(k){return G.cards[k]>0}).map(function(k){return k+'×'+G.cards[k]}).join('、')||'無'};
  var it={};Object.keys(ITEM).forEach(function(k){if(G.items[k])it[ITEM[k].n]=G.items[k]});if(Object.keys(it).length)o['道具']=it;
  o['第幾天']=G.day+(G.today.went?'（今天已下過迷宮）':'');o['據點']=G.base?'殘火工坊（房間：工坊、大廳'+Object.keys(G.rooms).map(function(k){return'、'+D.ROOMS[k].n}).join('')+Object.keys(G.proom).map(function(n){return'、'+n+'的個人房'}).join('')+'）':'尚未取得（住'+zw('旅館')+'）';
  o['隊伍']=partyList().map(function(p){var s=st(p),t=tplOf(p);return{'名':p.name,'職業':JOB[p.job].n+' Lv.'+p.jobs[p.job].lv,'等級':p.lv,'站位':rowOf(p)==='f'?'前衛':'後衛','生命':p.hp+'/'+s.hp,'契約':BOND[p.bond|0],'同行天數':p.days|0,'個人事件':(p.ev|0)+'/2','下一階段':nextBond(p)}});
@@ -1188,7 +1188,7 @@ function tailRaw(){var t='\n（以上是探索手帳資料：數值以此為準�
  t+='如果是【夜晚】：寫當晚和指定同伴在指定地點的相處，再寫到隔天早上；留守產出與數字照紀錄，不要改。';
  t+='招募：只有「可以招募」清單裡的人能用 ally_join 加入。「還沒遇到的同伴」清單裡的人，這次不能出場、也不能被別人提起；劇情需要新面孔或應徵的隊友時，自己創造新角色。契約：個人事件寫完時輸出 {"type":"ally","name":"名字","story":1 或 2}；只有「下一階段」的條件都打勾時，才能輸出 bond 升一階，否則手帳會拒絕。';
  t+='【時間】手帳目前是第 '+G.day+' 天。日期只在玩家於手帳按「結束這一天」之後推進：除了【夜晚】紀錄，這次回覆都維持在第 '+G.day+' 天之內，可以寫到當天稍晚，但不要寫隔天、第二天早上或「幾天後」。玩家說要睡覺或休息時，寫到入睡前就停，並在按鈕放「結束這一天（在手帳選今晚和誰度過）」。';
- t+='【新東西】可以自由創造新的人物、地點、物品、魔物、同伴與技能，但出現時要在 ```isk 區塊宣告，手帳才記得住（這一回合正文裡第一次出現的有名字的人、委託或傳聞、交到玩家手上的東西、玩家或同伴新學會的招式，每一樣都要宣告）：'+nwSpec()+'。送東西、新同伴、新技能的名字一定要寫進正文（用「」括起來），手帳會對照正文。資料裡的「人物誌」「見聞」「記下的魔物」「隨身物品」「自創技能」是之前出現過的，請沿用，不要改設定。還不知道名字的人，對白用外貌稱呼（例如【灰袍男子】），不要替他取名，也先不要宣告 npc；他自報姓名或被人叫出名字時才宣告。標 ✝ 的人已經離場，不要再讓他出現。「人物動向」是不在場人物的位置和打算，他們不在玩家眼前時照這個自己行動。points 和 gift 只記主角與隊伍自己的得失，別人之間的買賣、送禮不要輸出。';
+ t+='【新東西】可以自由創造新的人物、地點、物品、魔物、同伴與技能，但出現時要在 ```isk 區塊宣告，手帳才記得住（這一回合正文裡第一次出現的有名字的人、委託或傳聞、交到玩家手上的東西、玩家或同伴新學會的招式，每一樣都要宣告）：'+nwSpec()+'。送東西、新同伴、新技能的名字一定要寫進正文（用「」括起來），手帳會對照正文。資料裡的「人物誌」「見聞」「記下的魔物」「隨身物品」「自創技能」是之前出現過的，請沿用，不要改設定。還不知道名字的人，對白用外貌稱呼（例如【灰袍男子】），不要替他取名，也先不要宣告 npc；他自報姓名或被人叫出名字時才宣告。標 ✝ 的人已經離場，不要再讓他出現。「人物動向」是不在場人物的位置和打算，他們不在玩家眼前時照這個自己行動。points 和 gift 只記主角與隊伍自己的得失，別人之間的買賣、送禮不要輸出。貨幣只有納爾，不要另外發明其他貨幣單位；主角拿到錢就輸出 points。主角的名字以資料的「主角」為準。';
  t+='敵人撲上來時，正文停在開打前，可以用 ```isk 程式碼區塊輸出 battle 事件，不可自己把戰鬥寫完。買賣、補給與裝備強化只能由玩家在探索手帳操作，不可代寫。）';return t}
 function arm(){if(!G.started){post({t:'arm',off:true});post({t:'pre',obj:compact(),tail:tailFor()});return}if(G.in&&!G.dead){post({t:'arm',off:true});return}var pk=lorePick();ARMLK=pk.force.map(function(e){return e.k});post({t:'arm',obj:compact(pk),tail:tailFor(),pool:pk.pool,lk:ARMLK,mx:D.LORE_AI_MAX,fm:genMap()});post({t:'armRepair',tail:fixTail()})}
 var FORM=null,FORMTXT='';
