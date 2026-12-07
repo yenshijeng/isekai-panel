@@ -1197,6 +1197,9 @@ function onHostMsg(e){var d=e.data;if(!P||e.source!==P||!d||d.lt!==1)return;if(!
  if(d.t==='conv'){onConv(String(d.id||''),d.u|0);return}
  if(d.t==='events'){var r=ingest(d.text,d.body);if(r.status!=='nosave'&&r.msg){String(r.msg).split(/[；;]/).forEach(function(x){x=x.trim();if(x&&ST.evs.indexOf(x)<0)ST.evs.push(x)});if(ST.evs.length>6)ST.evs=ST.evs.slice(-6);if(TAB==='story')render()}post({t:'ingested',id:d.id,status:r.status,msg:r.msg})}
  else if(d.t==='form')formFill(d.text);
+ else if(d.t==='tclick'){var q=String(d.q||''),el=[].slice.call(document.querySelectorAll('button,summary,a,label,[data-act],[data-m],[data-send],[data-a],.btn')).filter(function(x){return x.getClientRects().length&&(x.textContent||'').indexOf(q)>=0})[d.i|0];if(el)el.click();post({t:'tres',ok:!!el,q:q})}
+ else if(d.t==='tval'){var iv=document.querySelector(String(d.sel||''));if(iv){iv.value=String(d.v||'');iv.dispatchEvent(new Event('input',{bubbles:true}));iv.dispatchEvent(new Event('change',{bubbles:true}))}post({t:'tres',ok:!!iv})}
+ else if(d.t==='tdump'){var tx=(document.body.innerText||'');post({t:'tres',text:tx.slice(0,d.n||6000),imgs:[].slice.call(document.images).filter(function(x){return x.getClientRects().length}).map(function(x){return x.src.replace(/^.*\/img\//,'')+(x.naturalWidth?'':'(未載入)')}).slice(0,40)})}
  else if(d.t==='repair'){G.repair={sid:ST.id,at:Date.now()};ST.miss=[];persist();if(TAB==='story')render()}
  else if(d.t==='consumed'){G.turns=(G.turns|0)+1;G.notes=[];loreSeen(Array.isArray(d.lore)?d.lore:ARMLK);ARMLK=[];G.lmen=[];persist()}
  else if(d.t==='fillres'){toast(d.s);if(/找不到/.test(d.s||'')){ST.busy=false;if(TAB==='story')render()}}
