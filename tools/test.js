@@ -677,6 +677,20 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     ok(g.offers.length === n0 + 1, '同一則回覆空白不同的同一組事件只收一次');
     T.ingest(blk + '\n\n', '', 'xyz'); ok(g.offers.length === n0 + 2, '不同回覆的同一組事件照收');
   }
+  { // M6-2 人物位置／計畫保鮮、主線進度
+    T.act2('doReset'); const g = T.G(); g.started = true; g.tourDone = true; g.name = '測'; T.fixSave(); g.loc = 'inn';
+    T.apply({ type: 'npc', name: '布蘭', who: '獵人', where: '灰榆鎮旅館', plan: '明天去森林', alias: ['老布'] });
+    T.apply({ type: 'npc', name: '巴恩', who: '行商', where: '灰榆鎮旅館', plan: '兩天後離開' });
+    g.loc = 'hguild'; T.npcHere('<p class="hc-d">【老布】「又見面了。」</p>');
+    ok(g.lore.npc['布蘭'].where === '灰榆鎮・探索者公會' && g.lore.npc['巴恩'].where === '灰榆鎮旅館', '開口說話的人物位置改成玩家所在地（含稱呼）');
+    T.npcHere('【巴恩】說了什麼'); ok(g.lore.npc['巴恩'].where === '灰榆鎮旅館', '沒有台詞引號不算開口');
+    ok(T.npcMoves().some(x => /巴恩.*兩天後離開/.test(x)), '計畫還新時照送');
+    g.day += D.NPC_PLAN_DAYS + 1; ok(T.npcMoves().some(x => /^巴恩＠/.test(x)) && !T.npcMoves().some(x => /兩天後離開/.test(x)), '計畫過期不送、位置照送');
+    T.apply({ type: 'npc', name: '巴恩', plan: '改成留下來' }); ok(T.npcMoves().some(x => /改成留下來/.test(x)), '更新計畫後重新計時');
+    ok(/離開玩家眼前/.test(T.tailRaw()), '提醒文字要求有人離開時更新 npc');
+    ok(T.plotStage() === D.PLOT[0] && /主線進度/.test(JSON.stringify(T.compact())), '開局主線只給異狀');
+    g.guard[4] = 1; ok(T.plotStage() === D.PLOT[1], '打倒空樹守後進第二階段');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();
