@@ -1,0 +1,149 @@
+[
+ {
+  "id": "is-panel",
+  "name": "探索手帳載入器（小片段，載入 Pages 上的 loader.js）",
+  "find": "[[IS_PANEL]]",
+  "replace": "<span hidden></span><img src=\"data:,\" alt=\"\" style=\"display:none\" onerror=\"this.onerror=null;window.IS_LOADER=1;if(!window.ISK&&!document.getElementById('is-ld')){var s=document.createElement('script');s.id='is-ld';s.src='https://yenshijeng.github.io/isekai-panel/loader/loader.js?v='+Math.floor(Date.now()/600000);s.onload=function(){s.remove()};s.onerror=function(){s.remove()};document.head.appendChild(s)}\">",
+  "enabled": true
+ },
+ {
+  "id": "is-state",
+  "name": "手帳資料摺疊",
+  "find": "/\\[\\[ISS\\]\\][\\s\\S]*?\\[\\[\\/ISS\\]\\]/g",
+  "replace": "📒 已附探索手帳資料",
+  "enabled": true
+ },
+ {
+  "id": "is-tail",
+  "name": "隱藏手帳提醒句",
+  "find": "/（以上是探索手帳資料[\\s\\S]*）\\s*$/",
+  "replace": "",
+  "enabled": true
+ },
+ {
+  "id": "is-fix",
+  "name": "補登說明摺疊",
+  "find": "/（這是【補登】回合[\\s\\S]*）\\s*$/",
+  "replace": "📒 已附補登說明",
+  "enabled": true
+ },
+ {
+  "id": "is-ev",
+  "name": "藏起 AI 的 isk 事件區塊",
+  "find": "/```isk\\s*([\\s\\S]*?)```/g",
+  "replace": "<div class=\"is-ev\" style=\"display:none\">$1</div>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-greta",
+  "name": "對白頭像：葛蕾妲",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(葛蕾妲)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_greta.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #e0703f\"><b style=\"color:#e0703f;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-helga",
+  "name": "對白頭像：赫爾嘉",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(赫爾嘉|赫尔嘉)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_helga.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #b7804f\"><b style=\"color:#b7804f;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-isereen",
+  "name": "對白頭像：伊瑟琳",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(伊瑟琳)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_isereen.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #cfd8e6\"><b style=\"color:#cfd8e6;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-misty",
+  "name": "對白頭像：蜜絲緹",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(蜜絲緹|蜜丝缇)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_misty.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #a46ad0\"><b style=\"color:#a46ad0;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-audela",
+  "name": "對白頭像：奧黛菈",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(奧黛菈|奥黛菈)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_audela.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #6b8ae0\"><b style=\"color:#6b8ae0;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-marlene",
+  "name": "對白頭像：瑪蓮",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(瑪蓮|玛莲)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_marlene.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #c9a24a\"><b style=\"color:#c9a24a;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-becky",
+  "name": "對白頭像：蓓姬",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(蓓姬)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_becky.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #5aa67a\"><b style=\"color:#5aa67a;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-dolly",
+  "name": "對白頭像：朵莉",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(朵莉)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_dolly.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #9ccc70\"><b style=\"color:#9ccc70;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-kori",
+  "name": "對白頭像：柯芮",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(柯芮)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_kori.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #7fae84\"><b style=\"color:#7fae84;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-nata",
+  "name": "對白頭像：娜塔",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(娜塔)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_nata.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #e09a5a\"><b style=\"color:#e09a5a;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-bazel",
+  "name": "對白頭像：巴澤爾",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(巴澤爾|巴泽尔)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_bazel.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #b8965f\"><b style=\"color:#b8965f;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-priest",
+  "name": "對白頭像：老祭司",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(老祭司)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_priest.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #c2baa8\"><b style=\"color:#c2baa8;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-fanny",
+  "name": "對白頭像：汎妮",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(汎妮)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_fanny.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #7f97c8\"><b style=\"color:#7f97c8;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-roderick",
+  "name": "對白頭像：羅德里克",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(羅德里克|罗德里克)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_roderick.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #c4645a\"><b style=\"color:#c4645a;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-serein",
+  "name": "對白頭像：瑟雷恩",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(瑟雷恩)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_serein.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #e3cf8a\"><b style=\"color:#e3cf8a;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ },
+ {
+  "id": "is-face-ussa",
+  "name": "對白頭像：烏瑟",
+  "find": "/<p class=\"hc-d\"([^>]*)>【(烏瑟|乌瑟)】/g",
+  "replace": "<p class=\"hc-d\"$1><span style=\"display:flex;align-items:center;gap:8px;margin:8px 0 2px\"><img src=\"https://yenshijeng.github.io/isekai-panel/img/face/isk_f_ussa.webp\" alt=\"\" onerror=\"this.style.display='none'\" style=\"width:40px;height:40px;min-width:40px;border-radius:50%;object-fit:cover;border:2px solid #a3a9b8\"><b style=\"color:#a3a9b8;letter-spacing:1px\"><span style=\"font-size:0\">【</span>$2<span style=\"font-size:0\">】</span></b></span>",
+  "enabled": true
+ }
+]

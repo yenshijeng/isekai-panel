@@ -691,6 +691,14 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     ok(T.plotStage() === D.PLOT[0] && /主線進度/.test(JSON.stringify(T.compact())), '開局主線只給異狀');
     g.guard[4] = 1; ok(T.plotStage() === D.PLOT[1], '打倒空樹守後進第二階段');
   }
+  { // M6-3 頁面備份讀回、對話被清空
+    T.act2('doReset'); let g = T.G(); g.started = true; g.tourDone = true; g.name = '備份者'; g.day = 5; g.conv = 'c1'; g.turns = 3; T.fixSave();
+    const code = JSON.stringify({ conv: 'c1', at: 1, g: JSON.parse(JSON.stringify(g)) });
+    T.act2('doReset'); g = T.G(); ok(!g.started, '清除進度後沒開局');
+    T.setBak(code); T.tryBak(); g = T.G(); ok(g.started && g.name === '備份者' && g.day === 5, '沒開局時從頁面備份讀回');
+    T.setBak(JSON.stringify({ conv: 'c1', at: 2, g: Object.assign({}, g, { name: '別人' }) })); T.tryBak(); ok(T.G().name === '備份者', '已開局時不覆蓋');
+    T.onConv('c1', 0); ok(/已經清空/.test(els.mbox.innerHTML), '同一個對話被清空時詢問');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();
