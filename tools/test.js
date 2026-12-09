@@ -681,7 +681,7 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     T.act2('doReset'); const g = T.G(); g.started = true; g.tourDone = true; g.name = '測'; T.fixSave(); g.loc = 'inn';
     T.apply({ type: 'npc', name: '布蘭', who: '獵人', where: '灰榆鎮旅館', plan: '明天去森林', alias: ['老布'] });
     T.apply({ type: 'npc', name: '巴恩', who: '行商', where: '灰榆鎮旅館', plan: '兩天後離開' });
-    g.loc = 'hguild'; T.npcHere('<p class="hc-d">【老布】「又見面了。」</p>');
+    g.loc = 'hguild'; g.turns = (g.turns | 0) + 1; T.npcHere('<p class="hc-d">【老布】「又見面了。」</p>');
     ok(g.lore.npc['布蘭'].where === '灰榆鎮・探索者公會' && g.lore.npc['巴恩'].where === '灰榆鎮旅館', '開口說話的人物位置改成玩家所在地（含稱呼）');
     T.npcHere('【巴恩】說了什麼'); ok(g.lore.npc['巴恩'].where === '灰榆鎮旅館', '沒有台詞引號不算開口');
     ok(T.npcMoves().some(x => /巴恩.*兩天後離開/.test(x)), '計畫還新時照送');
@@ -698,6 +698,13 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     T.setBak(code); T.tryBak(); g = T.G(); ok(g.started && g.name === '備份者' && g.day === 5, '沒開局時從頁面備份讀回');
     T.setBak(JSON.stringify({ conv: 'c1', at: 2, g: Object.assign({}, g, { name: '別人' }) })); T.tryBak(); ok(T.G().name === '備份者', '已開局時不覆蓋');
     T.onConv('c1', 0); ok(/已經清空/.test(els.mbox.innerHTML), '同一個對話被清空時詢問');
+  }
+  { // M6-4 說話者位置用時空列、剛宣告的不覆蓋
+    T.act2('doReset'); const g = T.G(); g.started = true; g.tourDone = true; g.name = '測'; T.fixSave(); g.loc = 'inn'; g.turns = 5;
+    T.apply({ type: 'npc', name: '陶窯子', who: '煤商', where: '灰榆鎮・後街' });
+    T.npcHere('【陶窯子】「這兩袋，實。」', '灰榆鎮・後街'); ok(g.lore.npc['陶窯子'].where === '灰榆鎮・後街', '同一則回覆剛宣告的位置不被覆蓋');
+    g.turns = 6; g.loc = 'smith'; T.npcHere('【陶窯子】「又來了？」', T.stPlace({ t: '第 4 天｜午後｜灰榆鎮・後街｜晴' })); ok(g.lore.npc['陶窯子'].where === '灰榆鎮・後街', '說話者位置用時空列的地點');
+    T.npcHere('【陶窯子】「送煤來了。」', T.stPlace(null)); ok(g.lore.npc['陶窯子'].where === '灰榆鎮・殘火工坊', '沒有時空列時用手帳位置');
   }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
