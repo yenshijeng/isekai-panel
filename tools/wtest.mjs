@@ -1,0 +1,44 @@
+import { DatabaseSync } from 'node:sqlite';
+const db = new DatabaseSync(':memory:');
+const src = (await import('fs')).readFileSync(new URL('./lt-save_worker_v0.3.js', import.meta.url), 'utf8');
+const ddl = src.match(/D1 建表[\s\S]*?\n \*\n/)[0].split('\n').map(l => l.replace(/^ \*\s?/, '')).filter(l => !/^D1|^--/.test(l)).join('\n');
+db.exec(ddl);
+const DB = { prepare(sql) { const st = db.prepare(sql); const mk = a => ({ first: async () => st.get(...a) ?? null, all: async () => ({ results: st.all(...a) }), run: async () => { const r = st.run(...a); return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } }; } }); return { bind: (...a) => mk(a), ...mk([]) }; } };
+const store = new Map();
+globalThis.caches = { default: { match: async r => store.get(r.url)?.clone(), put: async (r, res) => { store.set(r.url, res); } } };
+const W = (await import('./lt-save_worker_v0.3.js')).default;
+const ctx = { waitUntil() {} };
+const O = 'https://yenshijeng.github.io';
+let ip = '1.1.1.1';
+async function call(method, path, body) { const r = await W.fetch(new Request('https://x' + path, { method, headers: { Origin: O, 'Content-Type': 'application/json', 'CF-Connecting-IP': ip }, body: body ? JSON.stringify(body) : undefined }), { DB }, ctx); return [r.status, await r.json()]; }
+let fail = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fail++; };
+const g = { game: 'isekai', role: 'R1' };
+const A = 'AAAAAAAAAAAAAAAA', B = 'BBBBBBBBBBBBBBBB', C = 'CCCCCCCCCCCCCCCC';
+let r = await call('POST', '/v1/rank', { ...g, rid: A, name: '林恩', lv: 5, deep: 3, deepName: '灰榆迷宮・第3層', job: '探索者' }); ok(r[0] === 200 && r[1].n === 1 && r[1].total === 1, '第一筆上榜');
+r = await call('POST', '/v1/rank', { ...g, rid: B, anon: 1, name: '秘密', lv: 7, deep: 1 }); ok(r[0] === 200 && r[1].n === 1 && r[1].total === 2, '匿名較高等');
+r = await call('POST', '/v1/rank', { ...g, rid: C, name: '同級', lv: 5, deep: 4 }); ok(r[1].n === 2, '同級比樓層');
+r = await call('GET', '/v1/rank?game=isekai&role=R1'); ok(r[0] === 200 && r[1].items.map(x => x.lv + ':' + x.deep).join(',') === '7:1,5:4,5:3' && r[1].items[0].name === '' && r[1].items[0].anon === 1 && !('rid' in r[1].items[0]), '清單排序、匿名不露名、不回 rid');
+r = await call('POST', '/v1/rank', { ...g, rid: A, name: '林恩', lv: 6, deep: 3 }); ok(r[0] === 429, '10 秒內不能再更新');
+r = await call('GET', '/v1/rank/me?game=isekai&role=R1&rid=' + A); ok(r[0] === 200 && r[1].n === 3, '自己的名次');
+r = await call('GET', '/v1/rank/me?game=isekai&role=R2&rid=' + A); ok(r[0] === 404, '別張卡查不到');
+r = await call('POST', '/v1/rank', { game: 'isekai', role: 'R2', rid: A, name: 'x', lv: 1 }); ok(r[0] === 400, '同一 rid 不能換卡');
+r = await call('POST', '/v1/rank', { ...g, rid: 'DDDDDDDDDDDDDDDD', name: '加賴我', lv: 3 }); ok(r[0] === 400, '名字過濾');
+r = await call('POST', '/v1/rank', { ...g, rid: 'DDDDDDDDDDDDDDDD', name: '正常', lv: 120 }); ok(r[0] === 400, '等級上限');
+r = await call('POST', '/v1/rank', { ...g, rid: C, off: true }); ok(r[0] === 200, '退出');
+db.prepare('UPDATE rank SET upd=0').run();
+r = await call('POST', '/v1/rank', { ...g, rid: A, name: '林恩', lv: 5, deep: 3 }); 
+const row = db.prepare('SELECT lvAt FROM rank WHERE rid=?').get(A); ok(r[0] === 200 && r[1].total === 2, '退出後總數變少');
+r = await call('GET', '/v1/ping'); ok(r[1].ver === '0.3', 'ping 0.3');
+ip = '9.9.9.9'; for (let i = 0; i < 30; i++) await call('POST', '/v1/rank', { ...g, rid: ('E' + String(i).padStart(2, '0') + 'AAAAAAAAAAAAA').replace(/[0-9]/g, d => 'ABCDEFGHJK'[d]), name: '洗版', lv: 1 });
+r = await call('POST', '/v1/rank', { ...g, rid: 'ZZZZZZZZZZZZZZZZ', name: '洗版', lv: 1 }); ok(r[0] === 429, '同一 IP 一天最多 30 個新角色');
+console.log(fail ? 'FAIL ' + fail : '全部通過');
+// 存檔與廣播回歸
+const K = 'ABCDEFGHJKMNPQRS';
+async function call2(method, path, body) { const r = await W.fetch(new Request('https://x' + path, { method, headers: { Origin: O, 'Content-Type': 'application/json', 'X-Sync-Code': K, 'CF-Connecting-IP': '5.5.5.5' }, body: body ? JSON.stringify(body) : undefined }), { DB }, ctx); return [r.status, await r.json()]; }
+let s = await call2('POST', '/v1/save', { ...g, key: 'conv:x', base: 0, data: 'SZ1.abc', label: 'L' }); ok(s[0] === 200 && s[1].ver === 1, '存檔新增');
+s = await call2('POST', '/v1/save', { ...g, key: 'conv:x', base: 0, data: 'SZ1.abd' }); ok(s[0] === 409, '舊版本衝突');
+s = await call2('GET', '/v1/save?game=isekai&role=R1&key=conv:x'); ok(s[0] === 200 && s[1].data === 'SZ1.abc', '讀回');
+s = await call2('GET', '/v1/list?game=isekai&role=R1'); ok(s[1].items.length === 1, '清單');
+s = await call2('GET', '/v1/save?game=isekai&role=R2&key=conv:x'); ok(s[0] === 404, '跨卡讀不到');
+s = await call('POST', '/v1/feed', { game: 'xiuxian', role: 'R1', name: '某某', realm: '築基', lv: 2 }); ok(s[0] === 200, '廣播照常');
+console.log(fail ? 'FAIL ' + fail : '回歸全部通過');

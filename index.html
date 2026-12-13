@@ -88,6 +88,7 @@ textarea{min-height:70px;resize:vertical}label{display:block;font-size:13px;colo
 <body>
 <div id="app"><div id="top"><b>📒 探索手帳</b><div class="chips" id="chips"></div></div><nav id="tabs"></nav><main id="view"></main><div id="sbar"></div></div>
 <div id="toast"></div><div id="modal"><div id="mbox"></div></div>
+<script>document.write('<script src="vendor/lt-cloud.js?_='+Date.now()+'"><\/script>')</script>
 <script>document.write('<script src="data.js?_='+Date.now()+'"><\/script>')</script>
 <script>
 (function(){
@@ -386,7 +387,7 @@ function fresh(){return{v:1,started:false,name:'',lv:1,xp:0,hp:100,mp:20,row:'f'
  jobs:{villager:{lv:1,xp:0}},active:['villager'],bp:{},jc:{},roster:[],party:[],gear:{},bag:[],cards:{},gid:0,day:1,today:{went:0,xp:0,kills:{}},base:false,rooms:{},proom:{},flags:{},buff:{},bounty:null,broker:0,recSeen:{},notes:[],processed:[],battle:null,run:null,dead:false,idle:0,auto:true,test:false,tourDone:false,cleared:false}}
 function load(){try{var t=KS.get(KEY);if(t){var o=JSON.parse(t);if(o&&o.v===1){if(o.mp==null){o.mp=20;o.row='f';o.roster=[];o.party=[];o.battle=null}if(!o.jobs){o.jobs={villager:{lv:1,xp:0}};o.active=['villager'];o.bp={};o.jc={}}(o.roster||[]).forEach(function(p){var t=D.COMP[p.name];if(t&&!p.jobs){p.jobs={};Object.keys(t.jobs).forEach(function(j){p.jobs[j]={lv:t.jobs[j],xp:0}});p.job=t.job}});return o}}}catch(e){}return null}
 G=fresh();fixSave();
-function persist(){if(!BOOTED)return;if(G.started&&!G.conv&&CVP){G.conv=CVP.id;CVP=null}try{KS.set(KEY,JSON.stringify(G))}catch(e){storeErr({msg:String(e.message||e)})}hostBak();arm()}
+function persist(){if(!BOOTED)return;if(G.started&&!G.conv&&CVP){G.conv=CVP.id;CVP=null}if(G.started)G.savedAt=Date.now();try{KS.set(KEY,JSON.stringify(G))}catch(e){storeErr({msg:String(e.message||e)})}hostBak();try{cloudSoon();rkSoon()}catch(e){}arm()}
 var HBT=0,HBW=0;function hostBak(){if(!P)return;var now=Date.now();if(now-HBW<2000){if(!HBT)HBT=setTimeout(function(){HBT=0;hostBak()},2000);return}HBW=now;
  try{post({t:'bak',code:G.started?JSON.stringify({conv:G.conv||'',at:now,g:G}):''})}catch(e){}}
 var BAKIN='';function tryBak(){if(!BOOTED||!BAKIN)return;var t=BAKIN;BAKIN='';if(G.started)return;
@@ -438,7 +439,7 @@ function grantJobs(){var got=[];D.JOB_ORDER.forEach(function(j){var J=JOB[j];if(
 function note(t){G.notes.push(t);if(G.notes.length>8)G.notes.shift()}
 function newRun(){return{chance:[],cards:[],broke:[],kills:{},pts:0,xp:0,items:{},pages:[],boss:[],downs:{},lost:[],deep:1,steps0:G.steps,lv0:G.lv,rests:0,bound:[]}}
 function R(){var r=G.run||(G.run=newRun());r.cards=r.cards||[];r.broke=r.broke||[];r.chance=r.chance||[];return r}
-function fixSave(){G.gear=G.gear||{};G.bag=G.bag||[];G.cards=G.cards||{};G.gid=G.gid|0;G.conv=G.conv||'';G.turns=G.turns|0;G.lore=G.lore||{npc:{},misc:{}};G.lore.npc=G.lore.npc||{};G.lore.misc=G.lore.misc||{};G.keep=G.keep||[];G.offers=G.offers||[];G.variants=G.variants||{};G.guests=G.guests||{};G.oid=G.oid|0;G.lseq=G.lseq|0;G.lsee=G.lsee||{};G.lmen=G.lmen||[];Object.keys(G.guests).forEach(regGuest);G.cskill=G.cskill||{seq:0,list:[]};G.cskill.list=G.cskill.list||[];G.cskill.list.forEach(regCs);G.repair=G.repair||null;G.story=G.story||null;G.day=G.day||1;G.today=G.today||{went:0,xp:0,kills:{}};G.today.kills=G.today.kills||{};G.rooms=G.rooms||{};G.proom=G.proom||{};G.flags=G.flags||{};G.buff=G.buff||{};G.recSeen=G.recSeen||{};G.broker=G.broker|0;
+function fixSave(){G.rk=G.rk||{id:'',on:true,anon:false};G.tn=G.tn|0;G.gear=G.gear||{};G.bag=G.bag||[];G.cards=G.cards||{};G.gid=G.gid|0;G.conv=G.conv||'';G.turns=G.turns|0;G.lore=G.lore||{npc:{},misc:{}};G.lore.npc=G.lore.npc||{};G.lore.misc=G.lore.misc||{};G.keep=G.keep||[];G.offers=G.offers||[];G.variants=G.variants||{};G.guests=G.guests||{};G.oid=G.oid|0;G.lseq=G.lseq|0;G.lsee=G.lsee||{};G.lmen=G.lmen||[];Object.keys(G.guests).forEach(regGuest);G.cskill=G.cskill||{seq:0,list:[]};G.cskill.list=G.cskill.list||[];G.cskill.list.forEach(regCs);G.repair=G.repair||null;G.story=G.story||null;G.day=G.day||1;G.today=G.today||{went:0,xp:0,kills:{}};G.today.kills=G.today.kills||{};G.rooms=G.rooms||{};G.proom=G.proom||{};G.flags=G.flags||{};G.buff=G.buff||{};G.recSeen=G.recSeen||{};G.broker=G.broker|0;
  (G.roster||[]).forEach(function(p){p.gear=p.gear||{};p.days=p.days|0;p.ev=p.ev|0});G.roster.forEach(function(p){G.recSeen[p.name]=1})}
 function addItem(k,n){var r=R();r.items[k]=(r.items[k]||0)+(n||1)}
 
@@ -1173,6 +1174,135 @@ function ingest(text,body,mid){if(!G.started)return{status:'nosave',msg:'探索�
  G.processed.push(h);if(hn)G.processed.push(hn);while(G.processed.length>200)G.processed.shift();persist();render();
  var msg=done.join('；')+(bad.length?'（略過：'+bad.join('、')+'）':'');if(msg)toast('探索手帳更新：'+msg);return{status:'done',msg:msg}}
 
+
+// ===== M7 雲端存檔（共用模組 vendor/lt-cloud.js，正本在 sim-panel）與等級排行榜 =====
+// 雲端：同步碼一組通用所有卡（和萬界、修仙共用）；紀錄依卡片 roleId 分開。這個對話在雲端的鍵＝conv:<平台對話編號>。
+// 存檔後約 10 秒自動上傳，離開頁面時立刻送；別台玩過會跳出並排比較。
+var CROLE='',CCONV='',CCHK={};
+var CST={get:function(k){return Promise.resolve().then(function(){var t=KS.get('isk.cl.'+k);return t==null?null:JSON.parse(t)})},
+ set:function(k,v){try{KS.set('isk.cl.'+k,JSON.stringify(v))}catch(e){}return Promise.resolve()},del:function(k){KS.del('isk.cl.'+k);return Promise.resolve()}};
+var CL=window.LTCloud?LTCloud.create({game:'isekai',store:CST,role:function(){return CROLE}}):null;
+var ZP='SZ1.';
+function zb64(u8){var s='',i,n=0x8000;for(i=0;i<u8.length;i+=n)s+=String.fromCharCode.apply(null,u8.subarray(i,i+n));return btoa(s)}
+function zun64(t){var s=atob(t),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function zpipe(u8,T){return new Response(new Blob([u8]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer().then(function(b){return new Uint8Array(b)})}
+function zExp(o){var j=JSON.stringify(o);if(typeof CompressionStream==='undefined')return Promise.resolve(btoa(unescape(encodeURIComponent(j))));
+ return zpipe(new TextEncoder().encode(j),CompressionStream).then(function(u){return ZP+zb64(u)}).catch(function(){return btoa(unescape(encodeURIComponent(j)))})}
+function zImp(c){c=String(c||'').replace(/\s+/g,'');if(c.indexOf(ZP)!==0)return Promise.resolve().then(function(){return JSON.parse(decodeURIComponent(escape(atob(c))))});
+ if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('這個瀏覽器不能讀壓縮存檔'));
+ return zpipe(zun64(c.slice(ZP.length)),DecompressionStream).then(function(u){return JSON.parse(new TextDecoder().decode(u))})}
+function ckey(){return'conv:'+(G.conv||CCONV)}
+function clLabel(o){return(o.name||'？')+'・第 '+(o.day||1)+' 天・Lv.'+(o.lv||1)}
+function when(t){try{return new Date(t).toLocaleString('zh-TW',{hour12:false})}catch(e){return''}}
+var cs={st:'',t:0,sig:'',sigKey:'',remote:null,busy:false,msg:'',pre:null},clAuto=KS.get('isk.cl.auto')!=='0';
+if(CL)CL.load().then(function(){chips()});
+function clReady(){return!!(CL&&CL.code()&&G.started&&G.conv&&CROLE)}
+function clStText(){if(!CL||!CL.code())return'';return{'':clAuto?'':'（自動上傳已關閉）',wait:'有新進度，稍後上傳',up:'上傳中…',ok:'已同步',err:'上次上傳失敗：'+cs.msg+'（下次存檔會再試）',conflict:'雲端和這台的進度不一樣，自動上傳暫停（按上方 ☁ 選擇）'}[cs.st]||''}
+function clChip(){if(!CL||!CL.code())return'';return'<span class="chip'+(cs.st==='conflict'||cs.st==='err'?' bad':'')+'" data-act="clChip" title="雲端存檔：'+esc(clStText()||(clAuto?'自動上傳已開啟':'自動上傳已關閉'))+'" style="cursor:pointer">'+({wait:'☁ …',up:'☁ ↑',ok:'☁ ✓',err:'☁ ✕',conflict:'☁ ⚠'}[cs.st]||'☁')+'</span>'}
+function clMark(st,msg){cs.st=st;cs.msg=msg||'';try{chips()}catch(e){}var t=$('cl-st');if(t)t.textContent=clStText()}
+function setCloud(c){clearTimeout(cs.t);cs.t=0;cs.pre=null;cs.sig='';cs.sigKey='';cs.remote=null;cs.st='';CCHK={};return CL.setCode(c).then(function(){post({t:'cloud',code:CL.code()});clMark('')})}
+/* 載入器每次通報對話時帶來 LunaTalk 頁面那份同步碼（沒有就是修仙、萬界的）：面板沒有就用它；面板有、頁面沒有或不同，就把面板的寫過去 */
+function cloudHost(h){if(!CL)return;CL.load().then(function(c){var hc=LTCloud.norm(h);if(!c&&hc){CL.setCode(hc).then(function(){clMark(cs.st);post({t:'cloud',code:hc});clCheck()});return}if(c&&hc!==c)post({t:'cloud',code:c})})}
+function atKey(k,role){return'at.'+(role||CROLE)+'.'+k}
+function syncAt(k,role,sa){if(sa)CST.set(atKey(k,role),sa)}
+function cloudSoon(now){if(!clAuto||!clReady()||cs.st==='conflict')return;clearTimeout(cs.t);if(cs.st!=='up')clMark('wait');cs.t=setTimeout(function(){cloudAuto()},now?50:(window.LT_CLOUD_DELAY||10000));if(!now)cloudPrep()}
+/* 先準備好要上傳的內容：離開頁面時來不及壓縮，只能直接送 */
+function cloudPrep(){if(!clReady())return;var snap=JSON.parse(JSON.stringify(G)),sa=G.savedAt,k=ckey(),role=CROLE,label=clLabel(G);cs.pre=null;
+ zExp(snap).then(function(code){CL.ver(k,role).then(function(base){if(G.savedAt===sa&&k===ckey())cs.pre={k:k,role:role,label:label,sa:sa,code:code,base:base}})})}
+function cloudDone(r,k,role,code,sa){if(r.ok){CL.setVer(k,r.body.ver,role);syncAt(k,role,sa);if(k===ckey()){cs.sig=code;cs.sigKey=k;clMark('ok')}return}
+ if(k!==ckey())return;if(r.err==='conflict'){cs.remote=r.body.remote;clMark('conflict');return}clMark('err',LTCloud.msg(r.err))}
+function cloudAuto(keep){clearTimeout(cs.t);cs.t=0;if(!clReady())return;if(cs.busy){cs.t=setTimeout(function(){cloudAuto()},3000);return}
+ var snap=JSON.parse(JSON.stringify(G)),sa=G.savedAt,k=ckey(),role=CROLE,label=clLabel(G);cs.busy=true;cs.pre=null;clMark('up');var fin=function(){cs.busy=false};
+ zExp(snap).then(function(code){if(code===cs.sig&&k===cs.sigKey){fin();clMark('ok');return}
+  CL.ver(k,role).then(function(base){var go=function(b0){return CL.put(k,{base:b0,label:label,uSeen:0,data:code},{role:role,keep:keep})};
+   return go(base).then(function(r){if(!r.ok&&r.err==='conflict'&&r.body&&!r.body.remote)return go(0);return r})})
+  .then(function(r){fin();cloudDone(r,k,role,code,sa)},function(){fin();if(k===ckey())clMark('err',LTCloud.msg('net'))})})}
+function cloudFlush(){if(!(cs.t&&cs.st==='wait'))return;var p=cs.pre;if(!p||cs.busy||p.sa!==G.savedAt||p.k!==ckey()||!clReady()){cloudAuto(true);return}
+ clearTimeout(cs.t);cs.t=0;cs.pre=null;cs.busy=true;clMark('up');var go=function(b0){return CL.put(p.k,{base:b0,label:p.label,uSeen:0,data:p.code},{role:p.role,keep:true})};
+ go(p.base).then(function(r){if(!r.ok&&r.err==='conflict'&&r.body&&!r.body.remote)return go(0);return r}).then(function(r){cs.busy=false;cloudDone(r,p.k,p.role,p.code,p.sa)},function(){cs.busy=false;if(p.k===ckey())clMark('err',LTCloud.msg('net'))})}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')cloudFlush()});window.addEventListener('pagehide',cloudFlush);
+/* 換對話：上一個對話還有沒送的進度就先送 */
+function cloudSwitch(){if(cs.t&&cs.st==='wait'&&clReady())cloudAuto();else clearTimeout(cs.t);cs.t=0;cs.sig='';cs.sigKey='';cs.remote=null;cs.pre=null;clMark('')}
+/* 打開對話時：雲端那份和這台上次同步的不同（別的裝置玩過）→ 並排比較；這台沒開局而雲端有 → 問要不要載入 */
+function clCheck(){if(!CL||!CL.code()||!CROLE||!(G.conv||CCONV))return;var k=ckey();
+ CL.list().then(function(r){if(!r.ok||k!==ckey())return;var x=(r.body.items||[]).filter(function(i){return i.key===k})[0];
+  if(!G.started){if(x)modal('<h3>☁ 雲端有這個對話的進度</h3><div class="mut">'+esc(x.label||'')+'（'+esc(when(x.updated))+'）</div><button class="btn amb wide" data-act="clLoad" data-arg="'+esc(k)+'">載入雲端的進度</button><button class="btn wide" data-m="close">先不要</button>');return}
+  if(!x){clMark('');if(clAuto)cloudSoon(true);return}
+  CL.ver(k).then(function(base){if(k!==ckey())return;
+   if(x.ver===base){CST.get(atKey(k)).then(function(a){if(k!==ckey())return;if(clAuto&&G.savedAt&&(a||0)<G.savedAt)cloudSoon(true);else clMark('ok')});return}
+   cs.remote=x;clMark('conflict');if(!$('modal').classList.contains('on'))openConflict()})})}
+function openConflict(){var rm=cs.remote;if(!rm){setTab('sys');return}var k=ckey();modal('<h3>雲端和這台的進度不一樣</h3><div class="mut">讀取雲端那份來比較…</div>');
+ CL.get(k).then(function(r){if(k!==ckey())return;if(!r.ok)return conflictView(rm,null,null);zImp(r.body.data).then(function(o){conflictView(rm,r.body,o&&o.v===1?o:null)},function(){conflictView(rm,r.body,null)})})}
+function conflictView(rm,body,cl){if(!$('modal').classList.contains('on'))return;var me=G,tag=function(on,t){return on?' <span class="chip" style="font-size:11px">'+t+'</span>':''};
+ var tMe=me.savedAt||0,tCl=(cl&&cl.savedAt)||(body&&body.updated)||rm.updated||0,newer=tMe&&tCl?(tMe>tCl?'me':tCl>tMe?'cl':''):'';
+ var pMe=(me.tn|0)*1000+(me.day|0),pCl=cl?(cl.tn|0)*1000+(cl.day|0):-1,more=cl&&pMe!==pCl?(pMe>pCl?'me':'cl'):'';
+ var row=function(h,a,b){return'<tr><th style="text-align:left;padding:3px 6px">'+h+'</th><td style="padding:3px 6px">'+a+'</td><td style="padding:3px 6px">'+b+'</td></tr>'};
+ var v=function(o,f){return o?esc(f(o)):'—'};
+ var tbl='<table style="width:100%;font-size:13px;border-collapse:collapse"><tr><th></th><th>☁ 雲端'+tag(newer==='cl','較新')+tag(more==='cl','進度較多')+'</th><th>💻 這台'+tag(newer==='me','較新')+tag(more==='me','進度較多')+'</th></tr>'+
+  row('角色',v(cl,function(o){return(o.name||'？')+' Lv.'+(o.lv||1)}),v(me,function(o){return(o.name||'？')+' Lv.'+(o.lv||1)}))+
+  row('最後存檔',tCl?esc(when(tCl)):'—',tMe?esc(when(tMe)):'不明')+
+  row('遊戲內',v(cl,function(o){return'第 '+(o.day||1)+' 天・'+(LOC[o.loc]||'')}),v(me,function(o){return'第 '+(o.day||1)+' 天・'+(LOC[o.loc]||'')}))+
+  row('送出的回合',v(cl,function(o){return(o.tn|0)+' 回合'}),v(me,function(o){return(o.tn|0)+' 回合'}))+
+  row('納爾',v(cl,function(o){return o.pts|0}),v(me,function(o){return o.pts|0}))+
+  row('同伴',v(cl,function(o){return(o.roster||[]).length+' 位'}),v(me,function(o){return(o.roster||[]).length+' 位'}))+'</table>';
+ var hint=newer?(newer==='cl'?'雲端那份比較新（別的裝置後來又玩過）。':'這台的比較新（雲端那份是比較早上傳的）。'):'分不出哪一份比較新，請看內容決定。';
+ if(newer&&more&&newer!==more)hint+='不過<b>'+(more==='cl'?'雲端':'這台')+'</b>那份玩得比較多，可能另一份被回溯過，請確認。';
+ var ver=body&&body.ver||rm.ver;CS_VER=ver;
+ modal('<h3>雲端和這台的進度不一樣</h3><div class="mut">這個對話在別的裝置玩過。'+hint+'</div>'+tbl+'<button class="btn wide'+(newer!=='me'?' amb':'')+'" data-act="clUseCloud">用雲端的進度</button><button class="btn wide'+(newer==='me'?' amb':'')+'" data-act="clUseMine">用這台的進度（覆蓋雲端）</button><button class="btn wide" data-m="close">先不要決定</button><div class="mut">不決定的話，這個對話暫停自動上傳。用雲端的進度時，這台原本的進度會備份到「還原清除進度前的備份」。</div>')}
+var CS_VER=0,clBusy=false;
+function cloudUp(){if(!G.started)return toast('還沒啟用探索手帳');if(!G.conv)return toast('讀不到對話編號，不能上傳');if(!CROLE)return toast(LTCloud.msg('no_role'));if(clBusy)return;clBusy=true;
+ var k=ckey(),label=clLabel(G),sa=G.savedAt;
+ var put=function(code,base){return CL.put(k,{base:base,label:label,data:code}).then(function(r){
+  if(r.ok){CL.setVer(k,r.body.ver);syncAt(k,CROLE,sa);cs.sig=code;cs.sigKey=k;cs.remote=null;clearTimeout(cs.t);cs.t=0;clMark('ok');toast('已上傳到雲端：'+label);return}
+  if(r.err==='conflict'){var rm=r.body&&r.body.remote;if(!rm)return put(code,0);if(confirm('雲端已經有這個對話比較新的進度：\n'+(rm.label||'')+'（'+when(rm.updated)+'）\n\n要用這台的進度覆蓋它嗎？'))return put(code,rm.ver);toast('沒有上傳。可以先「從雲端載入這個對話」');return}
+  toast(LTCloud.msg(r.err))})};
+ CL.ver(k).then(function(base){return zExp(JSON.parse(JSON.stringify(G))).then(function(code){return put(code,base)})}).then(function(){clBusy=false},function(){clBusy=false})}
+/* 讀一份雲端存檔接到這個對話。k 可以是別的對話的（換裝置開新對話時接續） */
+function cloudLoad(k,noAsk){if(clBusy)return;clBusy=true;var done=function(){clBusy=false};
+ CL.get(k).then(function(r){if(!r.ok){toast(r.err==='not_found'?'雲端沒有這份存檔':LTCloud.msg(r.err));return done()}var b=r.body;
+  zImp(b.data).then(function(o){if(!o||o.v!==1)throw 0;
+   if(G.started&&!noAsk&&!confirm('要用雲端的進度取代目前手帳裡的進度嗎？\n雲端：'+(b.label||o.name)+'（'+when(b.updated)+'）'))return done();
+   bakNow();clearTimeout(cs.t);cs.t=0;cs.pre=null;var cv=G.conv||CCONV,same=k===('conv:'+cv);
+   adopt(o);G.conv=cv;if(!same){G.turns=0;G.turnsAtStory=0;loreReset()}if(G.in){CUR=makeCur(G.f);snapView()}persist();closeModal();render();
+   if(same){CL.setVer(k,b.ver);clearTimeout(cs.t);cs.t=0;cs.pre=null;syncAt(k,CROLE,G.savedAt);cs.remote=null;cs.sig='';clMark('ok');toast('已從雲端載入：'+(o.name||''))}
+   else toast('已從雲端載入：'+(o.name||'')+'。新對話的 AI 不記得之前的劇情，可以到 ☰ 系統頁按「接續進度」請 AI 交代現況');
+   done()}).catch(function(){toast('雲端存檔無法讀取');done()})})}
+function cloudListHtml(items,pick){if(!items.length)return'<div class="mut">這張卡在雲端還沒有存檔。</div>';
+ return items.map(function(x){return'<div class="row" style="align-items:center"><span>'+esc(x.label||x.key)+(x.key===ckey()?' <small>（這個對話）</small>':'')+'<br><small class="mut">'+esc(when(x.updated))+'</small></span><span style="white-space:nowrap"><button class="btn sm'+(pick?' amb':'')+'" data-act="clLoad" data-arg="'+esc(x.key)+'">載入</button>'+(pick?'':'<button class="btn sm" data-act="clDel" data-arg="'+esc(x.key)+'">刪除</button>')+'</span></div>'}).join('')+'<div class="mut">「載入」會把那份進度接到這個對話。</div>'}
+function cloudList(pick){var box=$(pick?'cl-pick':'cl-list');if(!box)return;box.innerHTML='<div class="mut">讀取中…</div>';
+ CL.list().then(function(r){var bx=$(pick?'cl-pick':'cl-list');if(!bx)return;bx.innerHTML=r.ok?cloudListHtml(r.body.items||[],pick):'<div class="mut">'+esc(LTCloud.msg(r.err))+'</div>'})}
+function clCodeIn(){return'<input id="cl-in" maxlength="24" placeholder="已經有同步碼？貼在這裡"><button class="btn wide" data-act="clSet">使用這組同步碼</button>'}
+function cloudPick(){modal('<h3>☁ 從雲端載入</h3>'+(CL&&CL.code()?'<div id="cl-pick"></div>':'<div class="mut">這台裝置還沒有同步碼。在原本的裝置打開 ☰ 系統頁的「雲端存檔」複製同步碼，貼在這裡。</div>'+clCodeIn())+'<button class="btn wide" data-m="close">返回</button>');if(CL&&CL.code())cloudList(true)}
+function cloudCard(){if(!CL)return'';var c=CL.code(),h='<h3>☁ 雲端存檔</h3><div class="card">';
+ if(!c)return h+'<div class="mut">開啟後會得到一組同步碼。換電腦或手機時輸入同一組同步碼，就能讀回這張卡的進度。修仙、萬界已經有同步碼的話，貼同一組就好。</div><button class="btn amb wide" data-act="clOn">開啟雲端存檔</button>'+clCodeIn()+'</div>';
+ return h+'<div class="row"><span>同步碼</span><span><b style="letter-spacing:1px">'+esc(LTCloud.fmt(c))+'</b></span></div><div class="mut">同步碼像鑰匙，不要給別人。只能讀到這張卡的雲端存檔。</div>'+
+  '<button class="btn wide" data-act="clCopy">複製同步碼</button><button class="btn wide'+(clAuto?' amb':'')+'" data-act="clAutoT">'+(clAuto?'自動上傳：開（存檔後約 10 秒、離開頁面時）':'自動上傳：關（點一下打開）')+'</button><div class="mut" id="cl-st">'+esc(clStText())+'</div>'+
+  '<div class="btns"><button class="btn" data-act="clUp">上傳這個對話</button><button class="btn" data-act="clDown">從雲端載入這個對話</button><button class="btn" data-act="clListB">雲端清單</button></div><div id="cl-list"></div>'+
+  '<button class="btn wide" data-act="clOff">在這台裝置移除同步碼</button></div>'}
+
+// ----- 等級排行榜：每個角色一筆（G.rk.id），預設參加，可改匿名或退出 -----
+var RANK_API=(window.LTCloud?LTCloud.API:'https://lt-save.chicofy.workers.dev')+'/v1/rank',RK={t:0,busy:false,list:null,at:0};
+function rkGen(){if(window.LTCloud)return LTCloud.genCode();var A='0123456789ABCDEFGHJKMNPQRSTVWXYZ',s='';for(var i=0;i<16;i++)s+=A[Math.floor(Math.random()*32)];return s}
+function rkInfo(){var dp=0,dn='';for(var f=1;f<FL.length;f++)if(G.guard[f]&&FL[f].elv>=dp){dp=FL[f].elv;dn=FL[f].n}return{lv:G.lv|0,deep:dp,deepName:dn,job:(JOB[G.active[0]]||{}).n||''}}
+function rkSig(){var i=rkInfo();return[G.name,G.rk.anon?1:0,i.lv,i.deep,i.job].join('|')}
+function rkSoon(){if(!G.started||!G.name||!G.rk||!G.rk.on||G.cheat||!CROLE)return;if(rkSig()===G.rk.sig)return;clearTimeout(RK.t);RK.t=setTimeout(rkPost,window.LT_RANK_DELAY||5000)}
+function rkReq(method,url,body){var init={method:method,cache:'no-store'};if(body){init.headers={'Content-Type':'application/json'};init.body=JSON.stringify(body)}
+ return fetch(url,init).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return r.ok?{ok:true,body:j}:{ok:false,err:j.error||('http_'+r.status)}})},function(){return{ok:false,err:'net'}})}
+function rkPost(){if(RK.busy){RK.t=setTimeout(rkPost,3000);return}if(!G.started||!G.rk.on||G.cheat||!CROLE)return;if(!G.rk.id)G.rk.id=rkGen();var sig=rkSig(),i=rkInfo(),id=G.rk.id;RK.busy=true;
+ rkReq('POST',RANK_API,{game:'isekai',role:CROLE,rid:id,name:G.name,anon:G.rk.anon?1:0,lv:i.lv,deep:i.deep,deepName:i.deepName,job:i.job}).then(function(r){RK.busy=false;if(G.rk.id!==id)return;
+  if(r.ok){G.rk.sig=sig;G.rk.n=r.body.n|0;G.rk.total=r.body.total|0;G.rk.err='';persist();var b=$('rk-st');if(b)b.textContent=rkStText();return}
+  if(r.err==='slow_down'){RK.t=setTimeout(rkPost,12000);return}
+  G.rk.err=r.err==='bad_name'?'名字不能上榜（含網址、聯絡方式或不雅字），可以改用匿名':LTCloud?LTCloud.msg(r.err):r.err;G.rk.sig=sig;persist();var c=$('rk-st');if(c)c.textContent=rkStText()})}
+function rkOff(){var id=G.rk.id;G.rk.on=false;G.rk.sig='';G.rk.n=0;persist();if(id&&CROLE)rkReq('POST',RANK_API,{game:'isekai',role:CROLE,rid:id,off:true})}
+function rkStText(){if(!G.rk)return'';if(G.cheat)return'這個角色用過測試模式，不會上榜';if(!G.rk.on)return'沒有參加排行榜';if(G.rk.err)return G.rk.err;return G.rk.n?'目前第 '+G.rk.n+' 名（共 '+G.rk.total+' 位探索者）':'等級或最深樓層有變化時會自動更新名次'}
+function rankCard(){if(!G.started||!G.rk)return'';return'<h3>🏆 等級排行榜</h3><div class="card"><div class="mut">依角色等級排名，同級比打倒首領的最深樓層。每個角色各一筆，只記名字、等級、最深樓層和職業。</div><div class="mut" id="rk-st">'+esc(rkStText())+'</div>'+
+ '<button class="btn wide amb" data-act="rkShow">看排行榜</button><button class="btn wide" data-act="rkOn">'+(G.rk.on?'參加排行榜：是（點一下退出）':'參加排行榜：否（點一下參加）')+'</button>'+(G.rk.on?'<button class="btn wide" data-act="rkAnon">'+(G.rk.anon?'名字：匿名探索者（點一下改用角色名字）':'名字：'+esc(G.name)+'（點一下改成匿名）')+'</button>':'')+'</div>'}
+function rkShow(){modal('<h3>🏆 等級排行榜</h3><div id="rk-list"><div class="mut">讀取中…</div></div><button class="btn wide" data-m="close">關閉</button>');
+ rkReq('GET',RANK_API+'?game=isekai&role='+encodeURIComponent(CROLE)).then(function(r){var box=$('rk-list');if(!box)return;if(!r.ok){box.innerHTML='<div class="mut">'+esc(LTCloud?LTCloud.msg(r.err):r.err)+'</div>';return}
+  var it=r.body.items||[],me=G.rk&&G.rk.on?G.rk.n|0:0;if(!it.length){box.innerHTML='<div class="mut">還沒有人上榜。</div>';return}
+  box.innerHTML='<table style="width:100%;font-size:13px;border-collapse:collapse"><tr style="color:var(--mut)"><th>名次</th><th style="text-align:left">探索者</th><th>Lv</th><th style="text-align:left">最深樓層</th></tr>'+it.map(function(x){var mine=me&&x.n===me;
+   return'<tr style="border-top:1px solid var(--line)'+(mine?';background:rgba(224,185,90,.15)':'')+'"><td style="text-align:center;padding:4px">'+(x.n<=3?['🥇','🥈','🥉'][x.n-1]:x.n)+'</td><td style="padding:4px">'+(x.anon?'<span class="mut">匿名探索者</span>':esc(x.name))+(mine?' <small>（你）</small>':'')+'<br><small class="mut">'+esc(x.job||'')+'</small></td><td style="text-align:center">'+x.lv+'</td><td style="padding:4px"><small>'+esc(x.deepName||'—')+'</small></td></tr>'}).join('')+'</table><div class="mut">共 '+(r.body.total|0)+' 位探索者上榜'+(me&&me>it.length?'；你是第 '+me+' 名':'')+'。名次約每分鐘更新一次。</div>'})}
+
 // ===== 與載入器溝通 =====
 function post(m){if(P)try{P.postMessage(Object.assign({lt:1},m),'*')}catch(e){}}
 function compact(pk){var o={'主角':G.name||'','位置':G.in?'迷宮：'+FL[G.f].n:LOC[G.loc],'等級':G.lv,'生命':G.hp+'/'+mhp(),'MP':G.mp+'/'+mmp(),'站位':rowOf(G)==='f'?'前衛':'後衛','職業':G.active.map(function(j){return JOB[j].n+' Lv.'+G.jobs[j].lv}).join('、'),'納爾':G.pts,'攻擊強化':(G.ua|0),'防禦強化':(G.ud|0),'卡片':Object.keys(G.cards||{}).filter(function(k){return G.cards[k]>0}).map(function(k){return k+'×'+G.cards[k]}).join('、')||'無'};
@@ -1213,7 +1343,7 @@ function tWalk(to){if(!G.in)return{ok:false,why:'不在迷宮'};if(BT)return{ok:
  var step=found;while(prev[step]!==k0)step=prev[step];var sp=step.split(','),dx=+sp[0]-G.x,dy=+sp[1]-G.y,need=[0,1,2,3].find(function(k){return DX[k]===dx&&DY[k]===dy}),d=dir();
  if(need===d)act('fwd');else if(need===(d+1)%4)act('tr');else act('tl');if(moving())snapView();return{ok:true,x:G.x,y:G.y,d:d,need:need}}
 function onHostMsg(e){var d=e.data;if(!P||e.source!==P||!d||d.lt!==1)return;if(!BOOTED){QUEUE.push(e);return}
- if(d.t==='conv'){if(d.bak){BAKIN=String(d.bak);tryBak()}onConv(String(d.id||''),d.u|0);return}
+ if(d.t==='conv'){var nid=String(d.id||'');if(d.role)CROLE=String(d.role);if(nid&&nid!==CCONV){if(CCONV)cloudSwitch();CCONV=nid}if(d.bak){BAKIN=String(d.bak);tryBak()}cloudHost(d.cloud||'');onConv(nid,d.u|0);if(nid&&!CCHK[nid]){CCHK[nid]=1;setTimeout(clCheck,1500)}rkSoon();return}
  if(d.t==='events'){var r=ingest(d.text,d.body,String(d.id||'').split(':')[2]||'');if(r.status==='error'&&ST.busy){post({t:'ingested',id:d.id,status:'partial',msg:''});return}if(r.status==='done')ST.evs=ST.evs.filter(function(x){return x!=='看不懂這段資料'});if(r.status!=='nosave'&&r.msg){String(r.msg).split(/[；;]/).forEach(function(x){x=x.trim();if(x&&ST.evs.indexOf(x)<0)ST.evs.push(x)});if(ST.evs.length>6)ST.evs=ST.evs.slice(-6);if(TAB==='story')render()}post({t:'ingested',id:d.id,status:r.status,msg:r.msg})}
  else if(d.t==='form')formFill(d.text);
  else if(d.t==='tclick'){var q=String(d.q||''),el=[].slice.call(document.querySelectorAll('button,summary,a,label,[data-act],[data-m],[data-send],[data-a],.btn')).filter(function(x){return x.getClientRects().length&&(x.textContent||'').indexOf(q)>=0})[d.i|0];if(el){if(el.dataset&&el.dataset.a&&!el.dataset.m)el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));else el.click()}post({t:'tres',ok:!!el,q:q})}
@@ -1221,7 +1351,7 @@ function onHostMsg(e){var d=e.data;if(!P||e.source!==P||!d||d.lt!==1)return;if(!
  else if(d.t==='twalk'){post(Object.assign({t:'tres'},tWalk(String(d.to||'mon'))))}
  else if(d.t==='tdump'){var tx=(document.body.innerText||'');post({t:'tres',text:tx.slice(0,d.n||6000),imgs:[].slice.call(document.images).filter(function(x){return x.getClientRects().length}).map(function(x){return x.src.replace(/^.*\/img\//,'')+(x.naturalWidth?'':'(未載入)')}).slice(0,40)})}
  else if(d.t==='repair'){G.repair={sid:ST.id,at:Date.now()};ST.miss=[];persist();if(TAB==='story')render()}
- else if(d.t==='consumed'){G.turns=(G.turns|0)+1;G.notes=[];loreSeen(Array.isArray(d.lore)?d.lore:ARMLK);ARMLK=[];G.lmen=[];persist()}
+ else if(d.t==='consumed'){G.turns=(G.turns|0)+1;G.tn=(G.tn|0)+1;G.notes=[];loreSeen(Array.isArray(d.lore)?d.lore:ARMLK);ARMLK=[];G.lmen=[];persist()}
  else if(d.t==='fillres'){toast(d.s);if(/找不到/.test(d.s||'')){ST.busy=false;if(TAB==='story')render()}}
  else if(d.t==='story')storyPush(d);
  else if(d.t==='busy'){ST.busy=!!d.on;if(!d.on&&ST.lastD&&ST.lastD.busy&&ST.lastD.id===ST.id){storyPush(Object.assign({},ST.lastD,{busy:false}));return}if(TAB==='story'){var v=$('view'),k=v.scrollTop;render();v.scrollTop=k}}}
@@ -1232,9 +1362,9 @@ var TABS=[['story','劇情'],['dg','迷宮'],['stat','狀態'],['shop','商店']
 function tabDot(k){if(k!==TAB)dots[k]=1}
 function toast(t){var el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('on')},2600)}
 function setTab(k){TAB=k;delete dots[k];if(k!=='dg')DGMODE=null;render();$('view').scrollTop=0}
-function chips(){if(!G.started){$('chips').innerHTML='<span class="chip">尚未啟用</span>';return}
+function chips(){if(!G.started){$('chips').innerHTML='<span class="chip">尚未啟用</span>'+clChip();return}
  var c='<span class="chip hp">生命 '+G.hp+'/'+mhp()+'</span><span class="chip">MP '+G.mp+'/'+mmp()+'</span>'+(bpLeft()>0?'<span class="chip pt" data-act="bp" style="cursor:pointer">🎲 配點剩 '+bpLeft()+'</span>':'')+'<span class="chip pt">納爾 '+G.pts+'</span><span class="chip">Lv.'+G.lv+'</span>';
- c+='<span class="chip">'+(G.in?FL[G.f].n:LOC[G.loc])+'</span>';if(G.dead)c='<span class="chip bad">本局結束</span>'+c;$('chips').innerHTML=c}
+ c+='<span class="chip">'+(G.in?FL[G.f].n:LOC[G.loc])+'</span>';if(G.dead)c='<span class="chip bad">本局結束</span>'+c;$('chips').innerHTML=c+clChip()}
 function avatarHtml(p){var ch=esc((p&&p.name||'?').slice(0,1));return'<div class="av">'+ch+'</div>'}
 // ===== 劇情頁 =====
 function storyHtml(){var h='<div class="sv">'+offersHtml()+missHtml();if(!G.in&&(G.turns|0)>=D.LONG_CHAT&&((G.turns|0)-(G.turnsAtStory|0))>=D.LONG_CHAT)h+='<div class="card" style="border-color:#7a6430"><b style="color:var(--amb)">📜 這個對話已經 '+G.turns+' 回合</b><div class="mut">對話太長，AI 容易忘記前面的事。建議先請 AI 整理劇情存檔，再開一個新對話接續。</div><button class="btn amb wide" data-m="storyask">請 AI 整理劇情存檔</button></div>';
@@ -1342,10 +1472,10 @@ function sysHtml(){return'<h3>📖 指南</h3><div class="card"><div class="mut"
  '<h3>存檔</h3><div class="card"><div class="mut">存檔放在這台裝置的這個瀏覽器（'+storeMode()+'）。換裝置前先匯出存檔碼，到新裝置匯入。</div><textarea id="io" placeholder="存檔碼"></textarea><div class="btns"><button class="btn" data-act="exp">匯出</button><button class="btn" data-act="imp">匯入</button></div></div>'+
  '<h3>回地面時</h3><div class="card"><div class="mut">回到地面時，探索紀錄要自動送給 AI，還是只填進輸入框讓你自己送？</div><button class="btn wide'+(G.auto?' amb':'')+'" data-act="autoSend">'+(G.auto?'自動送出（點一下改成手動）':'手動送出（點一下改成自動）')+'</button></div>'+
  '<h3>手動貼上 AI 區塊</h3><div class="card"><div class="mut">如果探索手帳沒自動讀到 AI 回覆裡的 isk 區塊，把那段複製貼在這裡。</div><textarea id="man"></textarea><button class="btn wide" data-act="manual">套用</button></div>'+
- convCard()+'<h3>說明</h3><div class="card"><button class="btn wide" data-act="tour">重看探索手帳說明</button></div>'+
+ cloudCard()+rankCard()+convCard()+'<h3>說明</h3><div class="card"><button class="btn wide" data-act="tour">重看探索手帳說明</button></div>'+
  (DEVM?'<h3>測試模式</h3><div class="card"><div class="mut">給作者測試：每按一次，納爾 +500，主角的角色等級和啟用中的職業各 +1。</div><button class="btn wide" data-act="cheat">測試加成</button><button class="btn wide" data-act="allJoin">測試：八位同伴全部加入</button></div>':'')+
  '<h3>重新開始</h3><div class="card"><div class="mut">清除這台裝置上的進度。聊天紀錄不會被刪掉，建議同時開一個新對話。</div><button class="btn red wide" data-act="reset">清除進度，重新開始</button></div><div class="mut" data-act="ver">探索手帳版本 '+VER+' · lt-store '+LTStore.version+' · 存檔：'+storeMode()+'</div>'}
-function setupHtml(){return'<h3>啟用探索手帳</h3><div class="card"><div class="mut">公會發給每位探索者一本手帳，記錄你的狀態、隊伍與走過的樓層。</div><label>你的名字</label><input id="su-name" maxlength="12" placeholder="跟開局表單填的一樣" value="'+esc(G.name)+'"></div><button class="btn amb wide" data-act="start">啟用探索手帳</button><button class="btn wide" data-act="guide" style="margin-top:8px">📖 先看看〈新人須知〉</button>'}
+function setupHtml(){return'<h3>啟用探索手帳</h3><div class="card"><div class="mut">公會發給每位探索者一本手帳，記錄你的狀態、隊伍與走過的樓層。</div><label>你的名字</label><input id="su-name" maxlength="12" placeholder="跟開局表單填的一樣" value="'+esc(G.name)+'"></div><button class="btn amb wide" data-act="start">啟用探索手帳</button><button class="btn wide" data-act="guide" style="margin-top:8px">📖 先看看〈新人須知〉</button>'+(window.LTCloud?'<button class="btn wide" data-act="cloudPick" style="margin-top:8px">☁ 從雲端載入進度（換裝置時）</button>':'')}
 // ===== 迷宮頁 =====
 function entryHtml(){var gd=gateDg(),h='<h3>迷宮</h3><div class="card"><div class="mut">進入迷宮後，你會用第一人稱自己走路、開門、戰鬥；這段期間不會和 AI 對話，離開時才把探索紀錄一次交給它。</div>';
  Object.keys(DG).forEach(function(k){var fs=dgFloors(k),n=fs.filter(function(f){return G.guard[f]}).length;h+='<div class="row"><span>'+DG[k].n+'</span><span>已打倒首領 '+n+' / '+fs.length+' 層</span></div>'});
@@ -1430,7 +1560,25 @@ function setCompJob(n,j){var p=person(n);if(!p||!p.jobs[j]||!bpv('jobset')||bpLo
 function warpAsk(){if(!bpv('warp')||G.in||BT)return;var h='<div data-lock><h3>🌀 傳送進入迷宮</h3><div class="mut">消耗 MP '+warpCost()+'（目前 '+G.mp+'），直接到選的樓層，不用走到入口、也不用付入場費。</div>';
  Object.keys(DG).forEach(function(k){h+='<div class="mut" style="margin-top:6px">'+DG[k].n+'</div><div class="btns">'+startFloors(k).map(function(f){return'<button class="btn" data-m="warpin" data-a="'+f+'"'+(G.mp>=warpCost()?'':' disabled')+'>第'+FL[f].lv+'層</button>'}).join('')+'</div>'});
  modal(h+'<button class="btn" data-m="close">取消</button></div>')}
+function rkCheat(){if(!G.cheat&&G.rk&&G.rk.id&&G.rk.sig&&CROLE)rkReq('POST',RANK_API,{game:'isekai',role:CROLE,rid:G.rk.id,off:true});G.cheat=1;if(G.rk){G.rk.sig='';G.rk.n=0}}
+function copyText(v,okMsg){var ok=function(){toast(okMsg)},old=function(){try{var ta=document.createElement('textarea');ta.value=v;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var r=document.execCommand('copy');ta.remove();if(r)ok();else toast('無法自動複製，請手動抄下')}catch(e){toast('無法自動複製，請手動抄下')}};
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(ok,old);return}}catch(e){}old()}
 var ACT={
+ clChip:function(){if(cs.st==='conflict')openConflict();else setTab('sys')},
+ clOn:function(){setCloud(LTCloud.genCode()).then(function(){render();toast('已開啟。請把同步碼複製或抄下來，換裝置時要用');clCheck()})},
+ clSet:function(){var el=$('cl-in'),nc=LTCloud.norm(el&&el.value);if(!nc){toast('同步碼格式不對（16 個英數字）');return}var pick=!!document.querySelector('#mbox #cl-in');
+  setCloud(nc).then(function(){CL.list().then(function(r){toast(r.ok?'已設定同步碼，這張卡在雲端有 '+(r.body.items||[]).length+' 份存檔':LTCloud.msg(r.err));render();if(pick)cloudPick();else CCHK={},clCheck()})})},
+ clCopy:function(){copyText(LTCloud.fmt(CL.code()),'已複製同步碼')},
+ clAutoT:function(){clAuto=!clAuto;KS.set('isk.cl.auto',clAuto?'1':'0');render();if(clAuto)cloudSoon(true);else{clearTimeout(cs.t);cs.t=0;if(cs.st==='wait')clMark('')}},
+ clUp:function(){cloudUp()},clDown:function(){cloudLoad(ckey())},clListB:function(){cloudList(false)},clLoad:function(a){cloudLoad(a)},
+ clDel:function(a){if(!confirm('刪除這份雲端存檔？刪除後不能復原。'))return;CL.del(a).then(function(d){if(!d.ok){toast(LTCloud.msg(d.err));return}if(a===ckey())CL.setVer(a,0);toast('已刪除雲端存檔');cloudList(false)})},
+ clOff:function(){if(!confirm('只會移除這台裝置記住的同步碼，雲端上的存檔還在。之後要用，再輸入同一組同步碼就好。確定移除？'))return;setCloud('').then(function(){render();toast('已移除這台裝置的同步碼')})},
+ clUseCloud:function(){closeModal();cloudLoad(ckey(),true)},
+ clUseMine:function(){var k=ckey();CL.setVer(k,CS_VER).then(function(){cs.remote=null;cs.st='';closeModal();cloudSoon(true);toast('會用這台的進度覆蓋雲端')})},
+ cloudPick:function(){cloudPick()},
+ rkShow:function(){rkShow()},
+ rkOn:function(){if(G.rk.on)rkOff();else{G.rk.on=true;G.rk.sig='';G.rk.err='';persist()}render()},
+ rkAnon:function(){G.rk.anon=!G.rk.anon;G.rk.err='';persist();render()},
  ver:function(){if(++DEVN<5)return;DEVN=0;DEVM=!DEVM;try{localStorage.setItem('isk.dev',DEVM?'1':'0')}catch(e){}render();toast(DEVM?'已打開測試模式':'已關閉測試模式')},
  mem:function(){G.memOff=G.memOff?0:1;persist();toast(G.memOff?'記憶補強已關閉':'記憶補強已開啟');render()},
  bp:function(){bpMenu()},warpAsk:function(){warpAsk()},
@@ -1442,8 +1590,8 @@ var ACT={
  enterAsk:function(){var dg=gateDg();if(!dg||G.dead)return;var fl=startFloors(dg),fee=entryFee(dg),b='';fl.forEach(function(f){b+='<button class="btn'+(f===fl[fl.length-1]?' amb':'')+'" data-m="enter" data-a="'+f+'">第'+FL[f].lv+'層'+(G.guard[f]?'（首領已打倒）':'')+'</button>'});
   modal('<div data-lock><h3>進入'+DG[dg].n+'？</h3><div class="mut">'+DG[dg].intro+'<br>進入迷宮後不會和 AI 對話，離開時才送出探索紀錄。'+(DG[dg].fee?'<br>入場費：'+fee+' 納爾（每人 '+DG[dg].fee+'）。':'')+'<br>只能選第一層，或是已經到過的樓層。</div>'+b+'<button class="btn" data-m="close">再準備一下</button></div>')},
  autoSend:function(){G.auto=!G.auto;persist();render()},
- cheat:function(){G.pts+=500;G.lv++;G.active.forEach(function(j){G.jobs[j].lv++});grantJobs();G.hp=mhp();G.mp=mmp();persist();render();toast('納爾 +500、角色與啟用職業各升一級')},
- allJoin:function(){if(G.in||BT){toast('請先回到地面');return}Object.keys(D.COMP).forEach(function(n){addComp(n);joinParty(n)});persist();render();toast('八位同伴已加入，前五位編入隊伍')},
+ cheat:function(){rkCheat();G.pts+=500;G.lv++;G.active.forEach(function(j){G.jobs[j].lv++});grantJobs();G.hp=mhp();G.mp=mmp();persist();render();toast('納爾 +500、角色與啟用職業各升一級')},
+ allJoin:function(){if(G.in||BT){toast('請先回到地面');return}rkCheat();Object.keys(D.COMP).forEach(function(n){addComp(n);joinParty(n)});persist();render();toast('八位同伴已加入，前五位編入隊伍')},
  row:function(a){var p=String(a).split(':'),u=p[0]==='@'?G:person(p[0]);if(!u||BT)return;var er=setRow(u,p[1]);if(er)toast(er);persist();render()},
  join:function(n){if(G.in||BT){toast('請先回到地面');return}var er=joinParty(n);if(er)toast(er);persist();render()},
  leave:function(n){if(G.in||BT){toast('請先回到地面');return}G.party=G.party.filter(function(x){return x!==n});persist();render()},
@@ -1526,7 +1674,7 @@ function frame(t){var dt=Math.min(.05,(t-last)/1000);last=t;var k=1-Math.exp(-dt
 render();KS.ready.then(boot,boot);
 requestAnimationFrame(frame);
 window.LTP={ingest:ingest,state:function(){return G},ver:VER};
-window.__t={stPlace:stPlace,tryBak:tryBak,onConv:onConv,setBak:function(t){BAKIN=t},npcHere:npcHere,npcMoves:npcMoves,plotStage:plotStage,offerSkill:offerSkill,csPlan:csPlan,csReplace:csReplace,csOf:csOf,findMiss:findMiss,missHtml:missHtml,fixTail:fixTail,fixAsk:fixAsk,tcz:tcz,inBody:inBody,ST:function(){return ST},offerGuest:offerGuest,acceptOffer:acceptOffer,declineOffer:declineOffer,addNpc:addNpc,addLore:addLore,addVariant:addVariant,addMenu:addMenu,addGo:addGo,giftPlan:giftPlan,loreForAI:loreForAI,lorePick:lorePick,loreAll:loreAll,loreMention:loreMention,loreReset:loreReset,npcAlias:npcAlias,zwk:zwk,faceD:faceD,faceOf:faceOf,genMap:genMap,goalNow:goalNow,tWalk:tWalk,npcMoves:npcMoves,npcRel:npcRel,giftSkill:giftSkill,faceGuess:faceGuess,genJob:genJob,fw:fw,loreHtml:loreHtml,tailRaw:tailRaw,nwSpec:nwSpec,guideOpen:guideOpen,formFill:formFill,formAgain:formAgain,FORMTXT:function(){return FORMTXT},roomGrid:roomGrid,nightPic:nightPic,genCode:genCode,genSet:genSet,zw:zw,regGuest:regGuest,sfLevel:sfLevel,bootNow:boot,booted:function(){return BOOTED},KS:function(){return KS},onConv:onConv,cvSave:cvSave,cvGet:cvGet,cvIdx:cvIdx,cvSwitch:cvSwitch,cvAttach:cvAttach,cvRestart:cvRestart,grabStory:grabStory,resumeText:resumeText,storyAsk:storyAsk,bakLoad:bakLoad,onHostMsg:onHostMsg,QUEUE:function(){return QUEUE},endDay:endDay,nightMenu:nightMenu,payDebt:payDebt,buyRoom:buyRoom,sellCard:sellCard,recruitOk:recruitOk,recruitable:recruitable,setFlag:setFlag,apply:apply,bondBlock:bondBlock,revealPart:revealPart,sleepLoc:sleepLoc,craft:craft,fuse:fuse,equip:equip,unequip:unequip,cardFx:cardFx,newGear:newGear,dropCards:dropCards,findGear:findGear,gearMenu:gearMenu,fuseMenu2:fuseMenu2,fixSave:fixSave,sf:startFloors,stat:enemyStat,ui:function(k){TAB=k;DGMODE=null;render();return $('view').innerHTML+$('sbar').innerHTML},ask:function(){ACT.enterAsk();return $('mbox').innerHTML},spring:function(){springMenu();return $('mbox').innerHTML},modalHtml:function(){return $('mbox').innerHTML},up:upgrade,buy:buy,bpChange:bpChange,bpPreset:bpPreset,bpTotal:bpTotal,bpLeft:bpLeft,bpSpent:bpSpent,grantJobs:grantJobs,jobAct:jobAct,warpOut:warpOut,walkHome:walkHome,price:price,jobNeed:jobNeed,healP:healPlayer,setCompJob:setCompJob,unitSkills:unitSkills,warpAsk:warpAsk,join:joinParty,add:addComp,setRow:setRow,st:st,members:members,act2:function(k,a){return ACT[k](a)},face:function(t){G.turn=t;turn=t;tang=ang=-Math.PI/2+t*Math.PI/2},put:function(x,y){G.x=x;G.y=y;px=tx=x+.5;py=ty=y+.5},FL:FL,G:function(){return G},cmd:cmd,BT:function(){return BT},enter:enterDungeon,exit:exitDungeon,ef:enterFloor,fd:fd,startBattle:startBattle,fast:function(){window.__fast=1},summary:summary,ingest:ingest,act:act,compact:compact,tail:tailFor,storySay:storySay,sp:storyPush,sbar:sbarHtml,CUR:function(){return CUR}};
+window.__t={clDbg:function(){return{cc:CL&&CL.code(),role:CROLE,conv:CCONV,auto:clAuto,ready:clReady(),lt:!!window.LTCloud}},persist:persist,setTab:setTab,zExp:zExp,zImp:zImp,rkInfo:rkInfo,rkSig:rkSig,clLabel:clLabel,setRole:function(r){CROLE=r},cs:function(){return cs},stPlace:stPlace,tryBak:tryBak,onConv:onConv,setBak:function(t){BAKIN=t},npcHere:npcHere,npcMoves:npcMoves,plotStage:plotStage,offerSkill:offerSkill,csPlan:csPlan,csReplace:csReplace,csOf:csOf,findMiss:findMiss,missHtml:missHtml,fixTail:fixTail,fixAsk:fixAsk,tcz:tcz,inBody:inBody,ST:function(){return ST},offerGuest:offerGuest,acceptOffer:acceptOffer,declineOffer:declineOffer,addNpc:addNpc,addLore:addLore,addVariant:addVariant,addMenu:addMenu,addGo:addGo,giftPlan:giftPlan,loreForAI:loreForAI,lorePick:lorePick,loreAll:loreAll,loreMention:loreMention,loreReset:loreReset,npcAlias:npcAlias,zwk:zwk,faceD:faceD,faceOf:faceOf,genMap:genMap,goalNow:goalNow,tWalk:tWalk,npcMoves:npcMoves,npcRel:npcRel,giftSkill:giftSkill,faceGuess:faceGuess,genJob:genJob,fw:fw,loreHtml:loreHtml,tailRaw:tailRaw,nwSpec:nwSpec,guideOpen:guideOpen,formFill:formFill,formAgain:formAgain,FORMTXT:function(){return FORMTXT},roomGrid:roomGrid,nightPic:nightPic,genCode:genCode,genSet:genSet,zw:zw,regGuest:regGuest,sfLevel:sfLevel,bootNow:boot,booted:function(){return BOOTED},KS:function(){return KS},onConv:onConv,cvSave:cvSave,cvGet:cvGet,cvIdx:cvIdx,cvSwitch:cvSwitch,cvAttach:cvAttach,cvRestart:cvRestart,grabStory:grabStory,resumeText:resumeText,storyAsk:storyAsk,bakLoad:bakLoad,onHostMsg:onHostMsg,QUEUE:function(){return QUEUE},endDay:endDay,nightMenu:nightMenu,payDebt:payDebt,buyRoom:buyRoom,sellCard:sellCard,recruitOk:recruitOk,recruitable:recruitable,setFlag:setFlag,apply:apply,bondBlock:bondBlock,revealPart:revealPart,sleepLoc:sleepLoc,craft:craft,fuse:fuse,equip:equip,unequip:unequip,cardFx:cardFx,newGear:newGear,dropCards:dropCards,findGear:findGear,gearMenu:gearMenu,fuseMenu2:fuseMenu2,fixSave:fixSave,sf:startFloors,stat:enemyStat,ui:function(k){TAB=k;DGMODE=null;render();return $('view').innerHTML+$('sbar').innerHTML},ask:function(){ACT.enterAsk();return $('mbox').innerHTML},spring:function(){springMenu();return $('mbox').innerHTML},modalHtml:function(){return $('mbox').innerHTML},up:upgrade,buy:buy,bpChange:bpChange,bpPreset:bpPreset,bpTotal:bpTotal,bpLeft:bpLeft,bpSpent:bpSpent,grantJobs:grantJobs,jobAct:jobAct,warpOut:warpOut,walkHome:walkHome,price:price,jobNeed:jobNeed,healP:healPlayer,setCompJob:setCompJob,unitSkills:unitSkills,warpAsk:warpAsk,join:joinParty,add:addComp,setRow:setRow,st:st,members:members,act2:function(k,a){return ACT[k](a)},face:function(t){G.turn=t;turn=t;tang=ang=-Math.PI/2+t*Math.PI/2},put:function(x,y){G.x=x;G.y=y;px=tx=x+.5;py=ty=y+.5},FL:FL,G:function(){return G},cmd:cmd,BT:function(){return BT},enter:enterDungeon,exit:exitDungeon,ef:enterFloor,fd:fd,startBattle:startBattle,fast:function(){window.__fast=1},summary:summary,ingest:ingest,act:act,compact:compact,tail:tailFor,storySay:storySay,sp:storyPush,sbar:sbarHtml,CUR:function(){return CUR}};
 })();
 </script>
 </body>

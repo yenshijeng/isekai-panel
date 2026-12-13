@@ -706,6 +706,17 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     g.turns = 6; g.loc = 'smith'; T.npcHere('【陶窯子】「又來了？」', T.stPlace({ t: '第 4 天｜午後｜灰榆鎮・後街｜晴' })); ok(g.lore.npc['陶窯子'].where === '灰榆鎮・後街', '說話者位置用時空列的地點');
     T.npcHere('【陶窯子】「送煤來了。」', T.stPlace(null)); ok(g.lore.npc['陶窯子'].where === '灰榆鎮・殘火工坊', '沒有時空列時用手帳位置');
   }
+  { // M7 雲端存檔與排行榜
+    T.act2('doReset'); const g = T.G(); g.started = true; g.tourDone = true; g.name = '林恩'; T.fixSave();
+    ok(g.rk && g.rk.on === true && g.rk.anon === false && g.tn === 0, '新角色預設參加排行榜');
+    let i = T.rkInfo(); ok(i.lv === g.lv && i.deep === 0 && i.deepName === '', '還沒打倒首領時最深樓層是 0');
+    g.guard[3] = true; g.guard[9] = true; i = T.rkInfo(); ok(i.deep === D.FL[9].elv && i.deepName === D.FL[9].n, '最深樓層取等級最高的那層');
+    const s1 = T.rkSig(); g.rk.anon = true; ok(T.rkSig() !== s1, '改匿名會重新上傳');
+    let back = null; await T.zImp(await T.zExp(g)).then(o => { back = o; });
+    ok(back && back.name === '林恩' && back.guard[9] === true, '雲端存檔壓縮後讀得回來');
+    ok(T.clLabel(g) === '林恩・第 ' + g.day + ' 天・Lv.' + g.lv, '雲端標籤');
+    T.act2('cheat'); ok(T.G().cheat === 1, '用過測試模式的角色不上榜');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();
