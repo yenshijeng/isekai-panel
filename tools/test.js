@@ -732,6 +732,15 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     T.act2('doReset'); g = T.G(); g.started = true; g.tourDone = true; g.name = '雲'; g.lv = 4; T.fixSave();
     let back = null; await T.zImp(await T.zExp(JSON.parse(JSON.stringify(g)))).then(o => { back = o; }); ok(T.sgChk(back) === 'ok', '雲端存檔也帶檢查碼');
   }
+  { // M7-3 名字清理
+    const c = T.nmClean;
+    ok(c('你的名字：項峰 性別：男') === '項峰', '欄名與後面的欄位都拿掉');
+    ok(c('項峰 性別：男性 年齡：27 來這個世界之前的身份：學生') === '項峰', '一行裡的其他欄位截掉');
+    ok(c('項峰\n性別：男') === '項峰' && c('項峰｜男') === '項峰', '換行與｜截斷');
+    ok(c('John Smith') === 'John Smith' && c('  齊格飛 ') === '齊格飛', '一般名字不動');
+    T.act2('doReset'); let g = T.G(); T.formFill('你的名字：項峰 性別：男性 年齡：27'); ok(T.G().name === '項峰', '表單一行送來也只取名字');
+    g = T.G(); g.started = true; g.name = '你的名字：項峰 性別：男'; T.fixSave(); ok(g.name === '項峰', '舊存檔的錯名字讀檔時更正');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();
