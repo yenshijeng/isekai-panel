@@ -717,6 +717,21 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     ok(T.clLabel(g) === '林恩・第 ' + g.day + ' 天・Lv.' + g.lv, '雲端標籤');
     T.act2('cheat'); ok(T.G().cheat === 1, '用過測試模式的角色不上榜');
   }
+  { // M7-2 存檔簽章
+    T.act2('doReset'); let g = T.G(); g.started = true; g.tourDone = true; g.name = '簽章'; g.lv = 7; T.fixSave(); T.persist && T.persist();
+    const raw = T.KS().get('isk.save.v1'); ok(/"sg":"[0-9a-z.]+"\}$/.test(raw), '手帳存檔帶檢查碼');
+    ok(T.sgChk(JSON.parse(raw)) === 'ok', '原封不動的存檔通過檢查');
+    ok(T.sgChk(JSON.parse(raw.replace('"lv":7', '"lv":50'))) === 'bad', '改過等級的存檔被抓到');
+    ok(T.sgChk(JSON.parse(raw.replace(/,"sg":"[^"]*"\}$/, '}'))) === 'none', '拿掉檢查碼視為舊版');
+    const b64 = t => Buffer.from(t, 'utf8').toString('base64');
+    T.act2('exp'); const code = els.io.value; ok(T.sgChk(JSON.parse(Buffer.from(code, 'base64').toString('utf8'))) === 'ok', '匯出的存檔碼帶檢查碼');
+    els.io.value = code; T.act2('imp'); ok(!T.G().tamp && !T.G().cheat && T.G().lv === 7, '原本的存檔碼匯入後可以上榜');
+    els.io.value = b64(Buffer.from(code, 'base64').toString('utf8').replace('"lv":7', '"lv":50')); T.act2('imp');
+    ok(T.G().lv === 50 && T.G().tamp === 1 && T.G().cheat === 1, '改過的存檔碼可以玩但不上榜');
+    T.persist(); ok(T.sgChk(JSON.parse(T.KS().get('isk.save.v1'))) === 'ok' && JSON.parse(T.KS().get('isk.save.v1')).tamp === 1, '不上榜的標記跟著重新簽章');
+    T.act2('doReset'); g = T.G(); g.started = true; g.tourDone = true; g.name = '雲'; g.lv = 4; T.fixSave();
+    let back = null; await T.zImp(await T.zExp(JSON.parse(JSON.stringify(g)))).then(o => { back = o; }); ok(T.sgChk(back) === 'ok', '雲端存檔也帶檢查碼');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();

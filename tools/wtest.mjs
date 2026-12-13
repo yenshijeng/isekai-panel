@@ -1,12 +1,12 @@
 import { DatabaseSync } from 'node:sqlite';
 const db = new DatabaseSync(':memory:');
-const src = (await import('fs')).readFileSync(new URL('./lt-save_worker_v0.3.js', import.meta.url), 'utf8');
+const src = (await import('fs')).readFileSync(new URL('./lt-save_worker_v0.4.js', import.meta.url), 'utf8');
 const ddl = src.match(/D1 建表[\s\S]*?\n \*\n/)[0].split('\n').map(l => l.replace(/^ \*\s?/, '')).filter(l => !/^D1|^--/.test(l)).join('\n');
 db.exec(ddl);
 const DB = { prepare(sql) { const st = db.prepare(sql); const mk = a => ({ first: async () => st.get(...a) ?? null, all: async () => ({ results: st.all(...a) }), run: async () => { const r = st.run(...a); return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } }; } }); return { bind: (...a) => mk(a), ...mk([]) }; } };
 const store = new Map();
 globalThis.caches = { default: { match: async r => store.get(r.url)?.clone(), put: async (r, res) => { store.set(r.url, res); } } };
-const W = (await import('./lt-save_worker_v0.3.js')).default;
+const W = (await import('./lt-save_worker_v0.4.js')).default;
 const ctx = { waitUntil() {} };
 const O = 'https://yenshijeng.github.io';
 let ip = '1.1.1.1';
@@ -28,9 +28,13 @@ r = await call('POST', '/v1/rank', { ...g, rid: C, off: true }); ok(r[0] === 200
 db.prepare('UPDATE rank SET upd=0').run();
 r = await call('POST', '/v1/rank', { ...g, rid: A, name: '林恩', lv: 5, deep: 3 }); 
 const row = db.prepare('SELECT lvAt FROM rank WHERE rid=?').get(A); ok(r[0] === 200 && r[1].total === 2, '退出後總數變少');
-r = await call('GET', '/v1/ping'); ok(r[1].ver === '0.3', 'ping 0.3');
+r = await call('GET', '/v1/ping'); ok(r[1].ver === '0.4', 'ping 0.4');
 ip = '9.9.9.9'; for (let i = 0; i < 30; i++) await call('POST', '/v1/rank', { ...g, rid: ('E' + String(i).padStart(2, '0') + 'AAAAAAAAAAAAA').replace(/[0-9]/g, d => 'ABCDEFGHJK'[d]), name: '洗版', lv: 1 });
 r = await call('POST', '/v1/rank', { ...g, rid: 'ZZZZZZZZZZZZZZZZ', name: '洗版', lv: 1 }); ok(r[0] === 429, '同一 IP 一天最多 30 個新角色');
+ip = '7.7.7.7'; r = await call('POST', '/v1/rank', { ...g, rid: 'XXXXXXXXXXXXXXXA', name: '改檔', lv: 99, deep: 0 }); ok(r[0] === 400 && r[1].error === 'implausible', '樓層 0 卻 Lv.99 被擋');
+r = await call('POST', '/v1/rank', { ...g, rid: 'XXXXXXXXXXXXXXXB', name: '改檔', lv: 20, deep: 30 }); ok(r[0] === 400 && r[1].error === 'implausible', '不存在的樓層被擋');
+r = await call('POST', '/v1/rank', { ...g, rid: 'XXXXXXXXXXXXXXXC', name: '練功', lv: 69, deep: 18 }); ok(r[0] === 200, '最深樓層夠深的高等級可以上榜');
+r = await call('POST', '/v1/rank', { game: 'other', role: 'R1', rid: 'XXXXXXXXXXXXXXXD', name: '別款', lv: 99, deep: 0 }); ok(r[0] === 200, '別的遊戲不套異世界的規則');
 console.log(fail ? 'FAIL ' + fail : '全部通過');
 // 存檔與廣播回歸
 const K = 'ABCDEFGHJKMNPQRS';

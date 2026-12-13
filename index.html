@@ -385,13 +385,21 @@ function genFloor(f){
 var G;
 function fresh(){return{v:1,started:false,name:'',lv:1,xp:0,hp:100,mp:20,row:'f',pts:60,items:{potion:2,fire:1,revive:0,stone:0,antidote:0},keys:0,ua:0,ud:0,loc:'smith',in:false,f:1,x:1,y:1,turn:0,seen:{},taken:{},slain:{},opened:{},guard:{},bound:[],steps:0,
  jobs:{villager:{lv:1,xp:0}},active:['villager'],bp:{},jc:{},roster:[],party:[],gear:{},bag:[],cards:{},gid:0,day:1,today:{went:0,xp:0,kills:{}},base:false,rooms:{},proom:{},flags:{},buff:{},bounty:null,broker:0,recSeen:{},notes:[],processed:[],battle:null,run:null,dead:false,idle:0,auto:true,test:false,tourDone:false,cleared:false}}
-function load(){try{var t=KS.get(KEY);if(t){var o=JSON.parse(t);if(o&&o.v===1){if(o.mp==null){o.mp=20;o.row='f';o.roster=[];o.party=[];o.battle=null}if(!o.jobs){o.jobs={villager:{lv:1,xp:0}};o.active=['villager'];o.bp={};o.jc={}}(o.roster||[]).forEach(function(p){var t=D.COMP[p.name];if(t&&!p.jobs){p.jobs={};Object.keys(t.jobs).forEach(function(j){p.jobs[j]={lv:t.jobs[j],xp:0}});p.job=t.job}});return o}}}catch(e){}return null}
+var SGK='isk·gr'+'ey-elm·'+'v1';
+function h53(t,sd){var a=0xdeadbeef^sd,b=0x41c6ce57^sd;for(var i=0,c;i<t.length;i++){c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)}
+function sgOf(j){return h53(SGK+j,7)+'.'+h53(j+SGK,13)}
+/* 存檔字串：最後一欄 sg 是前面內容的檢查碼 */
+function sj(o){delete o.sg;var j=JSON.stringify(o);return j.slice(0,-1)+',"sg":"'+sgOf(j)+'"}'}
+/* 回傳 ok／none（沒有檢查碼，舊版）／bad（內容被改過）；會拿掉 o.sg */
+function sgChk(o){if(!o||typeof o!=='object')return'bad';if(o.sg==null)return'none';var t=o.sg;delete o.sg;return sgOf(JSON.stringify(o))===t?'ok':'bad'}
+function sgBad(o){o.cheat=1;o.tamp=1;if(o.rk){o.rk.sig='';o.rk.n=0}}
+function load(){try{var t=KS.get(KEY);if(t){var o=JSON.parse(t);if(o&&o.v===1){if(sgChk(o)==='bad')sgBad(o);if(o.mp==null){o.mp=20;o.row='f';o.roster=[];o.party=[];o.battle=null}if(!o.jobs){o.jobs={villager:{lv:1,xp:0}};o.active=['villager'];o.bp={};o.jc={}}(o.roster||[]).forEach(function(p){var t=D.COMP[p.name];if(t&&!p.jobs){p.jobs={};Object.keys(t.jobs).forEach(function(j){p.jobs[j]={lv:t.jobs[j],xp:0}});p.job=t.job}});return o}}}catch(e){}return null}
 G=fresh();fixSave();
-function persist(){if(!BOOTED)return;if(G.started&&!G.conv&&CVP){G.conv=CVP.id;CVP=null}if(G.started)G.savedAt=Date.now();try{KS.set(KEY,JSON.stringify(G))}catch(e){storeErr({msg:String(e.message||e)})}hostBak();try{cloudSoon();rkSoon()}catch(e){}arm()}
+function persist(){if(!BOOTED)return;if(G.started&&!G.conv&&CVP){G.conv=CVP.id;CVP=null}if(G.started)G.savedAt=Date.now();try{KS.set(KEY,sj(G))}catch(e){storeErr({msg:String(e.message||e)})}hostBak();try{cloudSoon();rkSoon()}catch(e){}arm()}
 var HBT=0,HBW=0;function hostBak(){if(!P)return;var now=Date.now();if(now-HBW<2000){if(!HBT)HBT=setTimeout(function(){HBT=0;hostBak()},2000);return}HBW=now;
- try{post({t:'bak',code:G.started?JSON.stringify({conv:G.conv||'',at:now,g:G}):''})}catch(e){}}
+ try{post({t:'bak',code:G.started?JSON.stringify({conv:G.conv||'',at:now}).slice(0,-1)+',"g":'+sj(G)+'}':''})}catch(e){}}
 var BAKIN='';function tryBak(){if(!BOOTED||!BAKIN)return;var t=BAKIN;BAKIN='';if(G.started)return;
- try{var b=JSON.parse(t);if(!b||!b.g||b.g.v!==1||!b.g.started)return;adopt(b.g);persist();render();toast('這個瀏覽器的手帳存檔讀不到，已從頁面備份讀回進度（建議到 ☰ 系統頁匯出存檔碼）')}catch(e){}}
+ try{var b=JSON.parse(t);if(!b||!b.g||b.g.v!==1||!b.g.started)return;adopt(b.g,1);persist();render();toast('這個瀏覽器的手帳存檔讀不到，已從頁面備份讀回進度（建議到 ☰ 系統頁匯出存檔碼）')}catch(e){}}
 function tplOf(u){return u===G?D.HERO:D.COMP[u.name]}
 function st(u){var t=tplOf(u),l=(u.lv||1)-1,o={},pct={};
  jobOf(u).forEach(function(j){var fx=JOB[j]?JOB[j].fx:{};Object.keys(fx).forEach(function(k){pct[k]=(pct[k]||0)+fx[k]})});
@@ -928,13 +936,13 @@ function storeMode(){return({idb:'IndexedDB',local:'瀏覽器 localStorage',memo
 function storeErr(e){if(e&&e.where==='open')return;var b=document.getElementById('store-err');if(!b&&document.body){b=document.createElement('div');b.id='store-err';b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#8a2a22;color:#fff;padding:6px 10px;font-size:13px;text-align:center';document.body.appendChild(b)}
  if(b)b.textContent='⚠ 存檔失敗：'+((e&&e.msg)||'')+'。請到 ⚙ 匯出存檔碼備份。'}
 KS.onError=storeErr;
-function bakNow(){if(G.started)try{KS.set('isk.bak',JSON.stringify(G))}catch(e){}}
+function bakNow(){if(G.started)try{KS.set('isk.bak',sj(G))}catch(e){}}
 function bakLoad(){var t=KS.get('isk.bak');if(!t)return;try{var o=JSON.parse(t);var oc=G.conv;adopt(o);G.conv=oc;loreReset();persist();closeModal();toast('已還原清除前的進度')}catch(e){toast('備份讀不出來')}}
-function adopt(o){G=o;fixSave();BT=null;CUR=null;FD={};DL=[];DGMODE=null;TAB='story';ST.blocks=[];ST.evs=[];
+function adopt(o,ext){var c=sgChk(o);if(c==='bad'||c==='none'&&ext)sgBad(o);G=o;fixSave();BT=null;CUR=null;FD={};DL=[];DGMODE=null;TAB='story';ST.blocks=[];ST.evs=[];
  if(G.in){CUR=makeCur(G.f);snapView()}if(G.battle&&G.battle.pending){try{initBT()}catch(e){G.battle=null;BT=null}}render()}
 function cvIdx(){try{return JSON.parse(KS.get('isk.cidx')||'[]')}catch(e){return[]}}
 function cvGet(id){try{var t=KS.get('isk.c.'+id);return t?JSON.parse(t):null}catch(e){return null}}
-function cvSave(){if(!G.conv||!G.started)return;KS.set('isk.c.'+G.conv,JSON.stringify(G));var ix=cvIdx().filter(function(x){return x.id!==G.conv});
+function cvSave(){if(!G.conv||!G.started)return;KS.set('isk.c.'+G.conv,sj(G));var ix=cvIdx().filter(function(x){return x.id!==G.conv});
  ix.unshift({id:G.conv,at:Date.now(),name:G.name,day:G.day,lv:G.lv});while(ix.length>D.CONV_KEEP){var o=ix.pop();KS.del('isk.c.'+o.id)}KS.set('isk.cidx',JSON.stringify(ix))}
 function cvBrief(o){return esc(o.name||'？')+'｜第 '+(o.day||1)+' 天｜Lv.'+(o.lv||1)}
 function onConv(id,u){if(!id)return;if(G.conv&&id!==G.conv){FORMTXT='';FORM=null}if(!G.started){CVP={id:id,u:u};return}if(!G.conv){G.conv=id;persist();return}if(G.conv===id){CVP=null;if(!u&&(G.turns|0)>0)modal('<h3>💬 這個對話已經清空</h3><div class="mut">聊天紀錄只剩開場白，但手帳上還是之前的進度（'+cvBrief(G)+'）。要重新開始嗎？</div><button class="btn amb wide" data-m="cvclr">重新開始（舊進度先備份）</button><button class="btn wide" data-m="cvkeep">保留目前的進度</button>');return}
@@ -1186,7 +1194,7 @@ var ZP='SZ1.';
 function zb64(u8){var s='',i,n=0x8000;for(i=0;i<u8.length;i+=n)s+=String.fromCharCode.apply(null,u8.subarray(i,i+n));return btoa(s)}
 function zun64(t){var s=atob(t),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
 function zpipe(u8,T){return new Response(new Blob([u8]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer().then(function(b){return new Uint8Array(b)})}
-function zExp(o){var j=JSON.stringify(o);if(typeof CompressionStream==='undefined')return Promise.resolve(btoa(unescape(encodeURIComponent(j))));
+function zExp(o){var j=sj(o);if(typeof CompressionStream==='undefined')return Promise.resolve(btoa(unescape(encodeURIComponent(j))));
  return zpipe(new TextEncoder().encode(j),CompressionStream).then(function(u){return ZP+zb64(u)}).catch(function(){return btoa(unescape(encodeURIComponent(j)))})}
 function zImp(c){c=String(c||'').replace(/\s+/g,'');if(c.indexOf(ZP)!==0)return Promise.resolve().then(function(){return JSON.parse(decodeURIComponent(escape(atob(c))))});
  if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('這個瀏覽器不能讀壓縮存檔'));
@@ -1263,7 +1271,7 @@ function cloudLoad(k,noAsk){if(clBusy)return;clBusy=true;var done=function(){clB
   zImp(b.data).then(function(o){if(!o||o.v!==1)throw 0;
    if(G.started&&!noAsk&&!confirm('要用雲端的進度取代目前手帳裡的進度嗎？\n雲端：'+(b.label||o.name)+'（'+when(b.updated)+'）'))return done();
    bakNow();clearTimeout(cs.t);cs.t=0;cs.pre=null;var cv=G.conv||CCONV,same=k===('conv:'+cv);
-   adopt(o);G.conv=cv;if(!same){G.turns=0;G.turnsAtStory=0;loreReset()}if(G.in){CUR=makeCur(G.f);snapView()}persist();closeModal();render();
+   adopt(o,1);G.conv=cv;if(!same){G.turns=0;G.turnsAtStory=0;loreReset()}if(G.in){CUR=makeCur(G.f);snapView()}persist();closeModal();render();
    if(same){CL.setVer(k,b.ver);clearTimeout(cs.t);cs.t=0;cs.pre=null;syncAt(k,CROLE,G.savedAt);cs.remote=null;cs.sig='';clMark('ok');toast('已從雲端載入：'+(o.name||''))}
    else toast('已從雲端載入：'+(o.name||'')+'。新對話的 AI 不記得之前的劇情，可以到 ☰ 系統頁按「接續進度」請 AI 交代現況');
    done()}).catch(function(){toast('雲端存檔無法讀取');done()})})}
@@ -1292,9 +1300,9 @@ function rkPost(){if(RK.busy){RK.t=setTimeout(rkPost,3000);return}if(!G.started|
  rkReq('POST',RANK_API,{game:'isekai',role:CROLE,rid:id,name:G.name,anon:G.rk.anon?1:0,lv:i.lv,deep:i.deep,deepName:i.deepName,job:i.job}).then(function(r){RK.busy=false;if(G.rk.id!==id)return;
   if(r.ok){G.rk.sig=sig;G.rk.n=r.body.n|0;G.rk.total=r.body.total|0;G.rk.err='';persist();var b=$('rk-st');if(b)b.textContent=rkStText();return}
   if(r.err==='slow_down'){RK.t=setTimeout(rkPost,12000);return}
-  G.rk.err=r.err==='bad_name'?'名字不能上榜（含網址、聯絡方式或不雅字），可以改用匿名':LTCloud?LTCloud.msg(r.err):r.err;G.rk.sig=sig;persist();var c=$('rk-st');if(c)c.textContent=rkStText()})}
+  G.rk.err=r.err==='implausible'?'等級和最深樓層對不上，排行榜沒有收下這筆':r.err==='bad_name'?'名字不能上榜（含網址、聯絡方式或不雅字），可以改用匿名':LTCloud?LTCloud.msg(r.err):r.err;G.rk.sig=sig;persist();var c=$('rk-st');if(c)c.textContent=rkStText()})}
 function rkOff(){var id=G.rk.id;G.rk.on=false;G.rk.sig='';G.rk.n=0;persist();if(id&&CROLE)rkReq('POST',RANK_API,{game:'isekai',role:CROLE,rid:id,off:true})}
-function rkStText(){if(!G.rk)return'';if(G.cheat)return'這個角色用過測試模式，不會上榜';if(!G.rk.on)return'沒有參加排行榜';if(G.rk.err)return G.rk.err;return G.rk.n?'目前第 '+G.rk.n+' 名（共 '+G.rk.total+' 位探索者）':'等級或最深樓層有變化時會自動更新名次'}
+function rkStText(){if(!G.rk)return'';if(G.tamp)return'這份存檔被修改過，這個角色不會上榜';if(G.cheat)return'這個角色用過測試模式，不會上榜';if(!G.rk.on)return'沒有參加排行榜';if(G.rk.err)return G.rk.err;return G.rk.n?'目前第 '+G.rk.n+' 名（共 '+G.rk.total+' 位探索者）':'等級或最深樓層有變化時會自動更新名次'}
 function rankCard(){if(!G.started||!G.rk)return'';return'<h3>🏆 等級排行榜</h3><div class="card"><div class="mut">依角色等級排名，同級比打倒首領的最深樓層。每個角色各一筆，只記名字、等級、最深樓層和職業。</div><div class="mut" id="rk-st">'+esc(rkStText())+'</div>'+
  '<button class="btn wide amb" data-act="rkShow">看排行榜</button><button class="btn wide" data-act="rkOn">'+(G.rk.on?'參加排行榜：是（點一下退出）':'參加排行榜：否（點一下參加）')+'</button>'+(G.rk.on?'<button class="btn wide" data-act="rkAnon">'+(G.rk.anon?'名字：匿名探索者（點一下改用角色名字）':'名字：'+esc(G.name)+'（點一下改成匿名）')+'</button>':'')+'</div>'}
 function rkShow(){modal('<h3>🏆 等級排行榜</h3><div id="rk-list"><div class="mut">讀取中…</div></div><button class="btn wide" data-m="close">關閉</button>');
@@ -1596,8 +1604,8 @@ var ACT={
  join:function(n){if(G.in||BT){toast('請先回到地面');return}var er=joinParty(n);if(er)toast(er);persist();render()},
  leave:function(n){if(G.in||BT){toast('請先回到地面');return}G.party=G.party.filter(function(x){return x!==n});persist();render()},
  doWipe:function(){closeModal();wipeOut()},
- exp:function(){$('io').value=btoa(unescape(encodeURIComponent(JSON.stringify(G))));$('io').select();toast('已匯出，請複製存檔碼')},
- imp:function(){try{var o=JSON.parse(decodeURIComponent(escape(atob($('io').value.trim()))));if(!o||o.v!==1)throw 0;G=o;BT=null;persist();if(G.in){CUR=makeCur(G.f);snapView()}render();toast('匯入完成')}catch(e){toast('存檔碼不正確')}},
+ exp:function(){$('io').value=btoa(unescape(encodeURIComponent(sj(G))));$('io').select();toast('已匯出，請複製存檔碼')},
+ imp:function(){try{var o=JSON.parse(decodeURIComponent(escape(atob($('io').value.trim()))));if(!o||o.v!==1)throw 0;var c=sgChk(o);if(c!=='ok')sgBad(o);G=o;BT=null;persist();if(G.in){CUR=makeCur(G.f);snapView()}render();toast(c==='ok'?'匯入完成':'匯入完成。這份存檔碼是舊版或被修改過，這個角色不會上排行榜')}catch(e){toast('存檔碼不正確')}},
  manual:function(){var r=ingest($('man').value);toast(r.status==='done'?'已套用':r.msg)},
  tour:function(){showTour()},
  reset:function(){modal('<div data-lock><h3>確定要重新開始？</h3><div class="mut">這台裝置上的進度會全部清除。</div><div class="btns"><button class="btn red" data-act="doReset">清除</button><button class="btn" data-m="close">取消</button></div></div>')},
@@ -1674,7 +1682,7 @@ function frame(t){var dt=Math.min(.05,(t-last)/1000);last=t;var k=1-Math.exp(-dt
 render();KS.ready.then(boot,boot);
 requestAnimationFrame(frame);
 window.LTP={ingest:ingest,state:function(){return G},ver:VER};
-window.__t={clDbg:function(){return{cc:CL&&CL.code(),role:CROLE,conv:CCONV,auto:clAuto,ready:clReady(),lt:!!window.LTCloud}},persist:persist,setTab:setTab,zExp:zExp,zImp:zImp,rkInfo:rkInfo,rkSig:rkSig,clLabel:clLabel,setRole:function(r){CROLE=r},cs:function(){return cs},stPlace:stPlace,tryBak:tryBak,onConv:onConv,setBak:function(t){BAKIN=t},npcHere:npcHere,npcMoves:npcMoves,plotStage:plotStage,offerSkill:offerSkill,csPlan:csPlan,csReplace:csReplace,csOf:csOf,findMiss:findMiss,missHtml:missHtml,fixTail:fixTail,fixAsk:fixAsk,tcz:tcz,inBody:inBody,ST:function(){return ST},offerGuest:offerGuest,acceptOffer:acceptOffer,declineOffer:declineOffer,addNpc:addNpc,addLore:addLore,addVariant:addVariant,addMenu:addMenu,addGo:addGo,giftPlan:giftPlan,loreForAI:loreForAI,lorePick:lorePick,loreAll:loreAll,loreMention:loreMention,loreReset:loreReset,npcAlias:npcAlias,zwk:zwk,faceD:faceD,faceOf:faceOf,genMap:genMap,goalNow:goalNow,tWalk:tWalk,npcMoves:npcMoves,npcRel:npcRel,giftSkill:giftSkill,faceGuess:faceGuess,genJob:genJob,fw:fw,loreHtml:loreHtml,tailRaw:tailRaw,nwSpec:nwSpec,guideOpen:guideOpen,formFill:formFill,formAgain:formAgain,FORMTXT:function(){return FORMTXT},roomGrid:roomGrid,nightPic:nightPic,genCode:genCode,genSet:genSet,zw:zw,regGuest:regGuest,sfLevel:sfLevel,bootNow:boot,booted:function(){return BOOTED},KS:function(){return KS},onConv:onConv,cvSave:cvSave,cvGet:cvGet,cvIdx:cvIdx,cvSwitch:cvSwitch,cvAttach:cvAttach,cvRestart:cvRestart,grabStory:grabStory,resumeText:resumeText,storyAsk:storyAsk,bakLoad:bakLoad,onHostMsg:onHostMsg,QUEUE:function(){return QUEUE},endDay:endDay,nightMenu:nightMenu,payDebt:payDebt,buyRoom:buyRoom,sellCard:sellCard,recruitOk:recruitOk,recruitable:recruitable,setFlag:setFlag,apply:apply,bondBlock:bondBlock,revealPart:revealPart,sleepLoc:sleepLoc,craft:craft,fuse:fuse,equip:equip,unequip:unequip,cardFx:cardFx,newGear:newGear,dropCards:dropCards,findGear:findGear,gearMenu:gearMenu,fuseMenu2:fuseMenu2,fixSave:fixSave,sf:startFloors,stat:enemyStat,ui:function(k){TAB=k;DGMODE=null;render();return $('view').innerHTML+$('sbar').innerHTML},ask:function(){ACT.enterAsk();return $('mbox').innerHTML},spring:function(){springMenu();return $('mbox').innerHTML},modalHtml:function(){return $('mbox').innerHTML},up:upgrade,buy:buy,bpChange:bpChange,bpPreset:bpPreset,bpTotal:bpTotal,bpLeft:bpLeft,bpSpent:bpSpent,grantJobs:grantJobs,jobAct:jobAct,warpOut:warpOut,walkHome:walkHome,price:price,jobNeed:jobNeed,healP:healPlayer,setCompJob:setCompJob,unitSkills:unitSkills,warpAsk:warpAsk,join:joinParty,add:addComp,setRow:setRow,st:st,members:members,act2:function(k,a){return ACT[k](a)},face:function(t){G.turn=t;turn=t;tang=ang=-Math.PI/2+t*Math.PI/2},put:function(x,y){G.x=x;G.y=y;px=tx=x+.5;py=ty=y+.5},FL:FL,G:function(){return G},cmd:cmd,BT:function(){return BT},enter:enterDungeon,exit:exitDungeon,ef:enterFloor,fd:fd,startBattle:startBattle,fast:function(){window.__fast=1},summary:summary,ingest:ingest,act:act,compact:compact,tail:tailFor,storySay:storySay,sp:storyPush,sbar:sbarHtml,CUR:function(){return CUR}};
+window.__t={clDbg:function(){return{cc:CL&&CL.code(),role:CROLE,conv:CCONV,auto:clAuto,ready:clReady(),lt:!!window.LTCloud}},persist:persist,setTab:setTab,zExp:zExp,zImp:zImp,rkInfo:rkInfo,rkSig:rkSig,clLabel:clLabel,setRole:function(r){CROLE=r},cs:function(){return cs},stPlace:stPlace,tryBak:tryBak,sj:sj,sgChk:sgChk,onConv:onConv,setBak:function(t){BAKIN=t},npcHere:npcHere,npcMoves:npcMoves,plotStage:plotStage,offerSkill:offerSkill,csPlan:csPlan,csReplace:csReplace,csOf:csOf,findMiss:findMiss,missHtml:missHtml,fixTail:fixTail,fixAsk:fixAsk,tcz:tcz,inBody:inBody,ST:function(){return ST},offerGuest:offerGuest,acceptOffer:acceptOffer,declineOffer:declineOffer,addNpc:addNpc,addLore:addLore,addVariant:addVariant,addMenu:addMenu,addGo:addGo,giftPlan:giftPlan,loreForAI:loreForAI,lorePick:lorePick,loreAll:loreAll,loreMention:loreMention,loreReset:loreReset,npcAlias:npcAlias,zwk:zwk,faceD:faceD,faceOf:faceOf,genMap:genMap,goalNow:goalNow,tWalk:tWalk,npcMoves:npcMoves,npcRel:npcRel,giftSkill:giftSkill,faceGuess:faceGuess,genJob:genJob,fw:fw,loreHtml:loreHtml,tailRaw:tailRaw,nwSpec:nwSpec,guideOpen:guideOpen,formFill:formFill,formAgain:formAgain,FORMTXT:function(){return FORMTXT},roomGrid:roomGrid,nightPic:nightPic,genCode:genCode,genSet:genSet,zw:zw,regGuest:regGuest,sfLevel:sfLevel,bootNow:boot,booted:function(){return BOOTED},KS:function(){return KS},onConv:onConv,cvSave:cvSave,cvGet:cvGet,cvIdx:cvIdx,cvSwitch:cvSwitch,cvAttach:cvAttach,cvRestart:cvRestart,grabStory:grabStory,resumeText:resumeText,storyAsk:storyAsk,bakLoad:bakLoad,onHostMsg:onHostMsg,QUEUE:function(){return QUEUE},endDay:endDay,nightMenu:nightMenu,payDebt:payDebt,buyRoom:buyRoom,sellCard:sellCard,recruitOk:recruitOk,recruitable:recruitable,setFlag:setFlag,apply:apply,bondBlock:bondBlock,revealPart:revealPart,sleepLoc:sleepLoc,craft:craft,fuse:fuse,equip:equip,unequip:unequip,cardFx:cardFx,newGear:newGear,dropCards:dropCards,findGear:findGear,gearMenu:gearMenu,fuseMenu2:fuseMenu2,fixSave:fixSave,sf:startFloors,stat:enemyStat,ui:function(k){TAB=k;DGMODE=null;render();return $('view').innerHTML+$('sbar').innerHTML},ask:function(){ACT.enterAsk();return $('mbox').innerHTML},spring:function(){springMenu();return $('mbox').innerHTML},modalHtml:function(){return $('mbox').innerHTML},up:upgrade,buy:buy,bpChange:bpChange,bpPreset:bpPreset,bpTotal:bpTotal,bpLeft:bpLeft,bpSpent:bpSpent,grantJobs:grantJobs,jobAct:jobAct,warpOut:warpOut,walkHome:walkHome,price:price,jobNeed:jobNeed,healP:healPlayer,setCompJob:setCompJob,unitSkills:unitSkills,warpAsk:warpAsk,join:joinParty,add:addComp,setRow:setRow,st:st,members:members,act2:function(k,a){return ACT[k](a)},face:function(t){G.turn=t;turn=t;tang=ang=-Math.PI/2+t*Math.PI/2},put:function(x,y){G.x=x;G.y=y;px=tx=x+.5;py=ty=y+.5},FL:FL,G:function(){return G},cmd:cmd,BT:function(){return BT},enter:enterDungeon,exit:exitDungeon,ef:enterFloor,fd:fd,startBattle:startBattle,fast:function(){window.__fast=1},summary:summary,ingest:ingest,act:act,compact:compact,tail:tailFor,storySay:storySay,sp:storyPush,sbar:sbarHtml,CUR:function(){return CUR}};
 })();
 </script>
 </body>
