@@ -358,7 +358,7 @@ console.log('== 每日循環與據點 ==');
   // 頁面
   g.loc = 'smith'; const sh = T.ui('shop'); ok(/據點/.test(sh) && /浴室/.test(sh) && !/undefined|NaN/.test(sh), '工坊頁的據點區不對');
   const stt = T.ui('stat'); ok(/第 \d+ 天/.test(stt) && /結束這一天/.test(stt) && !/undefined|NaN/.test(stt), '狀態頁的日期卡不對');
-  T.nightMenu(); ok(/今晚要和誰/.test(T.modalHtml()) && !/undefined/.test(T.modalHtml()), '夜晚選單不對');
+  g.pend = null; T.nightMenu(); ok(/今晚要和誰/.test(T.modalHtml()) && !/undefined/.test(T.modalHtml()), '夜晚選單不對');
   const cp = JSON.stringify(T.compact()); ok(/第幾天/.test(cp) && /據點/.test(cp) && /下一階段/.test(cp), 'AI 摘要缺欄位');
   T.act2('doReset'); G = T.G(); G.started = true; G.tourDone = true; G.name = '測'; G.lv = 6; G.hp = T.st(G).hp; T.act2('allJoin');
 }
@@ -740,6 +740,17 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     ok(c('John Smith') === 'John Smith' && c('  齊格飛 ') === '齊格飛', '一般名字不動');
     T.act2('doReset'); let g = T.G(); T.formFill('你的名字：項峰 性別：男性 年齡：27'); ok(T.G().name === '項峰', '表單一行送來也只取名字');
     g = T.G(); g.started = true; g.name = '你的名字：項峰 性別：男'; T.fixSave(); ok(g.name === '項峰', '舊存檔的錯名字讀檔時更正');
+  }
+  { // M7-4 結束這一天：重送、撤回；手動送出套用到劇情選項
+    T.act2('doReset'); let g = T.G(); g.started = true; g.tourDone = true; g.name = '測'; T.fixSave(); g.pts = 321; g.day = 1;
+    T.endDay(''); g = T.G(); ok(g.day === 2 && g.pend && g.pend.day === 1, '結束第 1 天後記下還沒回覆的夜晚');
+    T.nightMenu(); ok(/還沒有回覆/.test(T.modalHtml()) && /重新送出第 1 天/.test(T.modalHtml()), '再按結束這一天會先問要不要重送');
+    ok(T.G().day === 2, '沒有多過一天');
+    T.onHostMsg({ source: null, data: { lt: 1, t: 'consumed' } });
+    g = T.G(); g.pend = null; T.nightMenu(); ok(/今晚要和誰/.test(T.modalHtml()), '收到回覆後恢復正常選單');
+    g.pts = 999; ok(!!T.undoInfo(), '可以撤回');
+    T.undoDay(); g = T.G(); ok(g.day === 1 && g.pts === 321 && !g.pend && !T.undoInfo(), '撤回回到第 1 天結束前');
+    g.auto = false; g.started = true; T.storySay && T.storySay('我問葛蕾妲今天要做什麼'); ok(!T.ST().busy, '手動送出時劇情選項只填進輸入框');
   }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
