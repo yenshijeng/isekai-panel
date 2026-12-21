@@ -750,7 +750,7 @@ function useItemOn(k,i){closeModal();var p=BT.party[i],P0=Pl();if(!p||!(G.items[
 function sync(){BT.party.forEach(function(p){p.ref.hp=Math.max(0,p.hp);p.ref.mp=Math.max(0,p.mp)});grantJobs()}
 function standUp(){members().forEach(function(u){if(u.hp<=0)u.hp=1})}
 function noteDowns(){BT.party.forEach(function(p){if(p.side==='a'&&p.hp<=0)R().downs[p.name]=true})}
-function finishBt(){G.battle=null;BT=null;DGMODE=null;persist();var e=document.getElementById('en');if(e){e.innerHTML='';e._h=''}}
+function finishBt(){G.battle=null;BT=null;DGMODE=null;persist();var e=document.getElementById('en');if(e){e.innerHTML='';e._h=''}var v=$('view');if(TAB==='dg'&&v)renderDg(v)}
 function surfaceReport(res,extra){var c=BT.cfg,cnt={};BT.foes.forEach(function(f){cnt[f.name]=(cnt[f.name]||0)+1});
  var team=BT.party.slice(1).map(function(p){return p.name+(p.hp<=0?'（倒地）':'')}).join('、');
  return '【戰鬥結果】地面｜'+(c.where||LOC[G.loc])+'｜結果：'+res+'\n敵人：'+Object.keys(cnt).map(function(k){return k+'×'+cnt[k]}).join('、')+'\n你的生命：'+G.hp+'/'+mhp()+(team?'\n一起戰鬥的同伴：'+team:'')+(extra?'\n'+extra:'')}

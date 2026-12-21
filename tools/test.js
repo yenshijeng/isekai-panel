@@ -78,6 +78,7 @@ function fight(ft) {
   const res = T.BT() ? T.BT().over : '?'; flush(); return res;
 }
 ok(fight(mon) === 'win', '雜兵戰沒有獲勝');
+ok(/前進/.test(sandbox.document.getElementById('ctrl').innerHTML) && !/行動中/.test(sandbox.document.getElementById('ctrl').innerHTML), '迷宮裡打完仗要回到移動按鈕，不能停在行動中');
 G.hp = T.st(G).hp; ok(fight(boss) === 'win', '首領戰沒有獲勝');
 ok(G.guard[1] && G.bound.indexOf(1) >= 0, '打倒首領後沒有記錄第 1 層');
 ok(String(T.sf('hui')) === '1,2', '打倒首領後應可選第 2 層，實際 ' + T.sf('hui'));
