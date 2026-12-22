@@ -778,6 +778,15 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     g.pend = null; g.loc = 'hguild'; T.endDay(''); ok(T.G().loc === 'inn', '在灰榆照舊回住處');
     T.G().pend = null; T.setNightAt('');
   }
+  { // M7-7 戰鬥外補血
+    T.act2('doReset'); let g = T.G(); g.started = true; g.tourDone = true; g.name = '補'; T.fixSave(); g = T.G(); g.loc = 'hgate'; T.enter(1); flush(); g = T.G();
+    const mx = T.fMax(g); g.hp = 10; g.items.potion = 2; T.fieldMenu(); ok(/道具／治療/.test(T.modalHtml()) && /回復藥 ×2/.test(T.modalHtml()), '迷宮裡沒有戰鬥時可以開道具／治療');
+    T.fieldUse('potion', 0); ok(g.hp > 10 && g.hp <= mx && g.items.potion === 1, '戰鬥外喝回復藥會回血、扣藥');
+    g.jobs.priest = { lv: 1, xp: 0 }; g.active = [g.active[0], 'priest']; g.hp = 10; g.mp = 50;
+    const hs = T.fHeals(), i = hs.findIndex(x => x.id === 'mend'); ok(i >= 0, '僧侶的手當會出現在清單');
+    const mp0 = g.mp; T.fieldUse('sk' + i, 0); ok(g.hp > 10 && g.mp === mp0 - 4, '戰鬥外用手當會回血、扣 MP');
+    g.mp = 0; const hp1 = g.hp; T.fieldUse('sk' + i, 0); ok(g.hp === hp1, 'MP 不夠不能用');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();
