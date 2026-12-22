@@ -836,6 +836,18 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     ok(!T.qOpen().length && /找貓（失敗）/.test(T.questHtml()), '失敗或放棄會記下');
     for (let i = 0; i < 6; i++) ing([{ type: 'quest', name: '雜事' + i, from: '路人', goal: 'x', reward: 10 }]); ok(T.qOpen().length === 5, '同時最多 5 個委託');
   }
+  { // M7-11 職業名依性別
+    ok(T.sexFromForm('你的名字：真夜\n性別：男\n年齡：20') === '男' && T.sexFromForm('性別：女性') === '女' && T.sexFromForm('你的名字：A') === '', '從開局表單讀性別');
+    const g = T.G(); g.sex = '男'; ok(T.jn('shrine', g) === '神主', '男性主角的巫女顯示為神主');
+    g.sex = '女'; ok(T.jn('shrine', g) === '巫女' && T.jn('warrior', g) === '戰士', '女性主角維持巫女，其他職業不變');
+    g.sex = '男'; ok(/性別/.test(JSON.stringify(T.compact())), '性別送給 AI');
+  }
+  { // M7-12 巴澤爾不進戰鬥
+    const g = T.G(); g.in = false; g.dead = false; g.notes = [];
+    T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'battle', enemies: [{ name: '清道夫傭兵', n: 3 }, '巴澤爾'] }] }));
+    ok(!T.BT() && T.G().notes.some(t => /巴澤爾/.test(t)), '敵人有巴澤爾時不開戰，並請 AI 圓回來');
+    T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'battle', enemies: [{ name: '清道夫傭兵', n: 2 }] }] })); ok(!!T.BT() || !!T.G().pendBt || /清道夫/.test(JSON.stringify(T.G())), '沒有巴澤爾的戰鬥照常收');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();
