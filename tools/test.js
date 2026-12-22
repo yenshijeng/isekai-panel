@@ -767,6 +767,17 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     g.roster.pop(); g.base = null;
     delete g.heart; T.fixSave(); ok(T.G().heart && T.G().heart.early, '舊存檔已打倒第 7 層首領：補記為打退');
   }
+  { // M7-6 珀蘭城・旅館
+    T.act2('doReset'); let g = T.G(); g.started = true; g.tourDone = true; g.name = '旅'; T.fixSave(); g = T.G(); g.pend = null;
+    g.loc = 'pguild'; g.pts = 100; T.setNightAt(''); const fee = T.innFee(); ok(fee >= 10, '住宿費每人 10 納爾起');
+    T.nightMenu(); ok(/今晚住哪裡/.test(T.modalHtml()) && /珀蘭城・旅館/.test(T.modalHtml()), '在珀蘭結束一天會問住哪');
+    T.endDay(''); g = T.G(); ok(g.day === 2 && g.loc === 'pinn' && g.pts === 100 - fee && /珀蘭城・旅館/.test(g.pend.text), '住珀蘭旅館：隔天在珀蘭、扣住宿費');
+    g.pend = null; g.pts = 0; T.endDay(''); ok(T.G().day === 2, '納爾不夠就不能過夜');
+    g = T.G(); g.bp = Object.assign(g.bp || {}, { warp: 1 }); g.mp = 9999; T.setNightAt('home'); T.endDay(''); g = T.G();
+    ok(g.day === 3 && g.loc === 'inn' && /傳送/.test(g.pend.text), '有傳送能力可以傳送回住處過夜');
+    g.pend = null; g.loc = 'hguild'; T.endDay(''); ok(T.G().loc === 'inn', '在灰榆照舊回住處');
+    T.G().pend = null; T.setNightAt('');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();
