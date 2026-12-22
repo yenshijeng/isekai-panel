@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 var D={};
-D.VER='0.9.8';
+D.VER='0.9.10';
 
 // ===== 地點 =====
 // 鍵名以 p 開頭的是珀蘭城，其餘是灰榆鎮。
@@ -160,10 +160,17 @@ D.ROW_MAX=3;     // 前衛、後衛各最多幾人
 //       cure 解除異常｜taunt 挑釁｜buff 全隊增傷｜expose 破綻｜coin 撒幣
 D.SKILL={
  // 戰士、劍士
- str:   {n:'強擊',mp:3,kind:'phys',mult:1.8,d:'單體 1.8 倍傷害'},
- slash: {n:'斬擊',mp:3,kind:'phys',mult:1.5,d:'單體 1.5 倍傷害'},
- combo: {n:'連擊',mp:4,kind:'phys',mult:.9,hits:2,d:'打兩次，各 0.9 倍傷害'},
- pierce:{n:'破甲',mp:4,kind:'phys',mult:1.2,pierce:1,d:'單體 1.2 倍傷害，無視防禦'},
+ str:   {n:'強擊',mp:3,kind:'phys',mult:1.5,d:'單體 1.5 倍傷害'},
+ slash: {n:'斬擊',mp:3,kind:'phys',mult:1.8,d:'單體 1.8 倍傷害'},
+ pierce:{n:'破甲',mp:4,kind:'phys',mult:1.4,pierce:1,d:'單體 1.4 倍傷害，無視防禦'},
+ cleave:{n:'橫掃',mp:4,kind:'cleave',mult:.9,d:'打最前面兩個敵人，各 0.9 倍傷害'},
+ exec:  {n:'斬殺',mp:5,kind:'phys',mult:1,execAt:.3,execMult:3,d:'單體攻擊；敵人生命低於 30% 時 3 倍傷害'},
+ // 暗殺者
+ combo: {n:'連擊',mp:4,kind:'phys',mult:.9,hits:2,fx:{k:'poison',p:.4},d:'打兩次，各 0.9 倍傷害，每一下有機會中毒'},
+ // 巫女
+ revive:{n:'蘇生',mp:12,kind:'revive',pct:.3,d:'讓一名倒地的隊友以 30% 生命站起來'},
+ // 騎士
+ iron:  {n:'鐵壁',mp:8,kind:'iron',dur:3,cut:.25,d:'三回合內，全隊受到的物理傷害減少 25%'},
  cheer: {n:'鼓舞',mp:6,kind:'buff',dur:3,d:'全隊傷害 +25%，持續 3 回合'},
  // （以下為同伴原有技能）
  // 魔法使（單體四屬性、火焰全體）
@@ -182,7 +189,7 @@ D.SKILL={
  // 探索者（迷宮內使用，不是戰鬥技能）
  walk:{n:'迷宮行走',mp:5,kind:'util',d:'在迷宮裡回到本層的入口小房間（戰鬥中不能用）'},
  // 葛蕾妲
- hammer:{n:'重槌',mp:3,kind:'phys',mult:1.7,d:'單體 1.7 倍傷害'},
+ hammer:{n:'重槌',mp:4,kind:'phys',mult:1.6,d:'單體 1.6 倍傷害'},
  crack: {n:'破甲槌',mp:4,kind:'phys',mult:1.2,pierce:1,when:'armored',d:'單體 1.2 倍傷害，無視防禦'},
  // 赫爾嘉
  taunt: {n:'挑釁',mp:2,kind:'taunt',d:'三回合內，敵人比較會打自己'},
@@ -218,18 +225,18 @@ D.MAGIC_INT=1.2;
 D.JOB={
  villager:  {n:'村人',fx:{},skills:[],cond:{t:'start'},d:'沒有任何加成。'},
  explorer:  {n:'探索者',fx:{vit:.1,hp:.1},skills:[['firstaid',3],['walk',5],['expose',10]],cond:{t:'enter'},d:'體力小上昇。'},
- warrior:   {n:'戰士',fx:{str:.1,vit:.1,hp:.1},skills:[['str',1],['taunt',5],['combo',10]],cond:{t:'weaponKill',n:10},d:'腕力、體力小上昇。'},
- swordsman: {n:'劍士',fx:{str:.2},skills:[['slash',1],['pierce',5]],cond:{t:'normalKill',n:20},d:'腕力中上昇。'},
+ warrior:   {n:'戰士',fx:{str:.1,vit:.1,hp:.1},skills:[['str',1],['taunt',5],['cleave',10]],cond:{t:'weaponKill',n:10},d:'腕力、體力小上昇。'},
+ swordsman: {n:'劍士',fx:{str:.2},skills:[['slash',1],['pierce',5],['exec',10]],cond:{t:'normalKill',n:20},d:'腕力中上昇。'},
  priest:    {n:'僧侶',fx:{mnd:.1,mp:.1},skills:[['mend',1],['detox',5],['mendall',10]],cond:{t:'fistKill',n:1},d:'精神、MP 小上昇。'},
  mage:      {n:'魔法使',fx:{int:.2,mp:.1},skills:[['fireball',1],['waterball',3],['windball',5],['earthball',7],['fstorm',12]],cond:{t:'scrollKill',n:5},d:'知力中上昇、MP 小上昇。'},
- assassin:  {n:'暗殺者',fx:{agi:.1},skills:[['venom',1],['needle',3],['backstab',5]],cond:{t:'poisonKill',n:1},d:'敏捷小上昇。',passive:'讓敵人陷入異常的機率 ×1.5，自己陷入異常的機率減半'},
+ assassin:  {n:'暗殺者',fx:{agi:.1},skills:[['venom',1],['needle',3],['backstab',5],['combo',10]],cond:{t:'poisonKill',n:1},d:'敏捷小上昇。',passive:'讓敵人陷入異常的機率 ×1.5，自己陷入異常的機率減半'},
  merchant:  {n:'商人',fx:{},skills:[['coin',5]],cond:{t:'spent',n:1000},d:'沒有能力加成。',passive:'隊伍裡有人啟用商人時，買東西打九折'},
  herbalist: {n:'藥草採取士',fx:{mnd:.1},skills:[['herb',1],['antidote',3]],cond:{t:'herb',n:5},d:'精神小上昇。',passive:'隊伍裡有人啟用時，藥品效果 +30%；主角啟用時，採藥多拿一份'},
  smith:     {n:'鍛冶師',fx:{str:.1},skills:[['hammer',1],['crack',5]],cond:{t:'craft'},d:'腕力小上昇。',passive:'能在殘火工坊融合卡片；等級越高，打造的裝備越容易有空技能槽'},
- knight:    {n:'騎士',fx:{vit:.2,hp:.2,str:.1},skills:[['taunt',1],['bash',3],['guard',5]],cond:{t:'job',job:'warrior',lv:15},d:'體力中上昇、腕力小上昇。'},
+ knight:    {n:'騎士',fx:{vit:.2,hp:.2,str:.1},skills:[['bash',1],['guard',3],['iron',8]],cond:{t:'job',job:'warrior',lv:15},d:'體力中上昇、腕力小上昇。'},
  wizard:    {n:'魔道士',fx:{int:.3,mp:.1},skills:[['ball',1],['storm',1],['mwall',5]],cond:{t:'job',job:'mage',lv:20},d:'知力大上昇、MP 小上昇。'},
- shrine:    {n:'巫女',fx:{mnd:.2,mp:.2},skills:[['mend',1],['mendall',3],['purify',5]],cond:{t:'job',job:'priest',lv:15},d:'精神、MP 中上昇。'},
- adventurer:{n:'冒險者',fx:{vit:.2,hp:.2},skills:[['cheer',5]],cond:{t:'job',job:'explorer',lv:25},d:'體力中上昇。'},
+ shrine:    {n:'巫女',fx:{mnd:.2,mp:.2},skills:[['mendall',1],['purify',3],['revive',8]],cond:{t:'job',job:'priest',lv:15},d:'精神、MP 中上昇。'},
+ adventurer:{n:'冒險者',fx:{vit:.2,hp:.2},skills:[['cheer',1]],cond:{t:'job',job:'explorer',lv:25},d:'體力中上昇。',passive:'隊伍裡有人啟用時，戰鬥與寶箱得到的納爾 +20%'},
  beast:     {n:'獸戰士',fx:{agi:.2,str:.1},skills:[['wild',1]],race:1,d:'敏捷中上昇、腕力小上昇。'},
  dragon:    {n:'龍騎士',fx:{str:.2,vit:.2,hp:.2},skills:[['dclaw',1]],race:1,d:'腕力、體力中上昇。'}
 };
@@ -479,7 +486,7 @@ D.CS_ELEMS=['火','水','風','土'];
 D.CS_FX=['毒','麻痺','睡眠','束縛'];
 // from：拿哪個職業技能當範本（MP、倍率、基礎值都照抄）；其餘欄位覆蓋範本
 D.CUSTOM_SKILL={
- '物理':     {from:'str'},                         // 戰士「強擊」：單體 1.8 倍
+ '物理':     {from:'str'},                         // 戰士「強擊」：單體 1.5 倍
  '魔法':     {from:'fireball'},                    // 魔法使「火球」：單體，要詠唱
  '魔法全體': {from:'fstorm'},                      // 魔法使「火焰風暴」：全體，要詠唱
  '治療':     {from:'mend'},                        // 僧侶「手當」

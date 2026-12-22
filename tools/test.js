@@ -199,7 +199,7 @@ T.exit(); flush();
 // 同伴換職業
 T.act2('allJoin'); const hel = g.roster.find(r => r.name === '赫爾嘉');
 ok(T.unitSkills(hel).indexOf('guard') >= 0, '赫爾嘉（騎士 Lv8）應有掩護');
-T.setCompJob('赫爾嘉', 'warrior'); ok(hel.job === 'warrior' && T.unitSkills(hel).indexOf('combo') >= 0, '赫爾嘉換戰士後應有連擊');
+T.setCompJob('赫爾嘉', 'warrior'); ok(hel.job === 'warrior' && T.unitSkills(hel).indexOf('cleave') >= 0, '赫爾嘉換戰士後應有橫掃');
 T.setCompJob('赫爾嘉', 'knight');
 // 詠唱：同一回合我方只能一人詠唱；詠唱省略立刻發動
 g.jobs.mage.lv = 5; T.jobAct('mage', 'first'); if (g.active[0] !== 'mage') { g.active.unshift('mage'); }
@@ -795,6 +795,29 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     g.notes = []; T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'points', n: 8500, why: '委託報酬' }] }));
     g = T.G(); ok(g.pts === 400 && g.notes.some(t => /只入帳 300/.test(t)), '超過上限只入帳 300，並告訴 AI 以手帳為準');
     ok(/只入帳 300/.test(JSON.stringify(T.compact ? T.compact() : g.notes)), '修正會放進下一回合送給 AI 的資料');
+    g.notes = []; const p0 = g.pts; T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'points', n: -3000, why: '償還巴澤爾的工坊抵押款' }] }));
+    g = T.G(); ok(g.pts === p0 && g.notes.some(t => /替葛蕾妲還債/.test(t)), '用納爾事件還債整筆不收，並告訴 AI 要用手帳的還債按鈕');
+  }
+  { // M7-9 技能平衡與新技能
+    const SK = sandbox.window.__t.SK ? sandbox.window.__t.SK() : null;
+    T.act2('doReset'); let g = T.G(); g.started = true; g.tourDone = true; g.name = '技'; T.fixSave(); g = T.G(); g.loc = 'hgate'; g.lv = 30; T.enter(2); flush(); g = T.G();
+    const mon = T.fd(2).feats.find(x => x.type === 'mon');
+    T.startBattle({ type: mon.type, id: mon.id, foes: ['苔菇', '苔菇', '苔菇'], ctx: 'dg' }); let B = T.BT(), P = B.party[0];
+    // 橫掃：打兩個
+    P.mp = 99; const h0 = B.foes.map(f => f.hp); ok(T.useSkill(P, 'cleave', B.foes[0]), '橫掃可以用');
+    ok(B.foes[0].hp < h0[0] && B.foes[1].hp < h0[1] && B.foes[2].hp === h0[2], '橫掃打到最前面兩個敵人');
+    // 斬殺：殘血時倍率高
+    B.foes[2].hp = B.foes[2].max; B.foes[2].armor = 0; let sum1 = 0, sum3 = 0;
+    for (let i = 0; i < 30; i++) { B.foes[2].hp = 1e6; B.foes[2].max = 1e6; T.useSkill(P, 'exec', B.foes[2]); sum1 += 1e6 - B.foes[2].hp; B.foes[2].hp = 2e5; T.useSkill(P, 'exec', B.foes[2]); sum3 += 2e5 - B.foes[2].hp; }
+    ok(sum3 > sum1 * 2.5, '斬殺在敵人生命低於 30% 時約 3 倍傷害');
+    // 蘇生
+    const al = { side: 'a', name: '測', hp: 0, max: 100, mp: 0, fx: {} }; B.party.push(al); P.mp = 99; const rv = T.useSkill(P, 'revive', al); ok(rv && al.hp === 30, '蘇生讓倒地的隊友以 30% 生命站起來');
+    // 鐵壁
+    ok(T.useSkill(P, 'iron') && T.BT().iron && T.BT().iron.cut === 0.25, '鐵壁讓全隊物理減傷 25%');
+    T.clearBattle ? T.clearBattle() : null;
+    // 職業技能表
+    const J = sandbox.ISK_DATA.JOB; ok(J.warrior.skills.some(x => x[0] === 'cleave') && J.swordsman.skills.some(x => x[0] === 'exec') && J.assassin.skills.some(x => x[0] === 'combo'), '戰士橫掃、劍士斬殺、暗殺者連擊');
+    ok(J.shrine.skills.some(x => x[0] === 'revive') && J.knight.skills.some(x => x[0] === 'iron') && !J.knight.skills.some(x => x[0] === 'taunt'), '巫女蘇生、騎士鐵壁');
   }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
