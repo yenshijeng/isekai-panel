@@ -792,9 +792,10 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'points', n: 8500, why: '售出鏽牙鼬卡片與變異素材報酬' }] }));
     g = T.G(); ok(g.pts === 100, '賣卡片的納爾事件整筆不收');
     ok(g.notes.some(t => /沒有入帳/.test(t) && /商人公會/.test(t)), '下一回合告訴 AI 要在手帳賣');
-    g.notes = []; T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'points', n: 8500, why: '委託報酬' }] }));
-    g = T.G(); ok(g.pts === 400 && g.notes.some(t => /只入帳 300/.test(t)), '超過上限只入帳 300，並告訴 AI 以手帳為準');
-    ok(/只入帳 300/.test(JSON.stringify(T.compact ? T.compact() : g.notes)), '修正會放進下一回合送給 AI 的資料');
+    g.notes = []; T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'points', n: 8500, why: '賭局贏的錢' }] }));
+    g = T.G(); ok(g.pts === 250 && g.notes.some(t => /只入帳 150/.test(t)), '超過上限只入帳上限（還沒打通樓層時 150），並告訴 AI 以手帳為準');
+    ok(/只入帳 150/.test(JSON.stringify(T.compact ? T.compact() : g.notes)) && /一次最多 150 納爾/.test(JSON.stringify(T.compact())), '修正與報酬上限會放進下一回合送給 AI 的資料');
+    g.guard[4] = true; ok(T.rewardCap() === 350, '打通灰榆第 4 層後上限 350'); for (let f = 1; f < 30; f++) g.guard[f] = true; ok(T.rewardCap() === 1000, '上限最多 1000'); g.guard = {};
     g.notes = []; const p0 = g.pts; T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'points', n: -3000, why: '償還巴澤爾的工坊抵押款' }] }));
     g = T.G(); ok(g.pts === p0 && g.notes.some(t => /替葛蕾妲還債/.test(t)), '用納爾事件還債整筆不收，並告訴 AI 要用手帳的還債按鈕');
   }
@@ -818,6 +819,22 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     // 職業技能表
     const J = sandbox.ISK_DATA.JOB; ok(J.warrior.skills.some(x => x[0] === 'cleave') && J.swordsman.skills.some(x => x[0] === 'exec') && J.assassin.skills.some(x => x[0] === 'combo'), '戰士橫掃、劍士斬殺、暗殺者連擊');
     ok(J.shrine.skills.some(x => x[0] === 'revive') && J.knight.skills.some(x => x[0] === 'iron') && !J.knight.skills.some(x => x[0] === 'taunt'), '巫女蘇生、騎士鐵壁');
+  }
+  { // M7-10 委託系統
+    T.act2('doReset'); let g = T.G(); g.started = true; g.tourDone = true; g.name = '委'; T.fixSave(); g = T.G(); g.pts = 0; g.notes = [];
+    const ing = evs => T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: evs }));
+    ing([{ type: 'quest', name: '清除苔菇', from: '柯芮', goal: '打倒灰榆第 1 層的苔菇', kind: '討伐', target: '苔菇', n: 3, reward: 9999 }]);
+    g = T.G(); let q = T.qOpen()[0]; ok(q && q.name === '清除苔菇' && q.reward === 150 && q.n === 3, '接下委託，報酬照上限記成 150');
+    ok(/清除苔菇/.test(JSON.stringify(T.compact())) && /進度 0\/3/.test(JSON.stringify(T.compact())), '進行中的委託每回合送給 AI');
+    ing([{ type: 'quest_done', name: '清除苔菇' }]); ok(T.G().pts === 0 && T.qOpen().length === 1, '討伐還沒達成不能交付');
+    g.loc = 'hgate'; T.enter(1); flush(); g = T.G(); const mon = T.fd(1).feats.find(x => x.type === 'mon');
+    T.startBattle({ type: mon.type, id: mon.id, foes: ['苔菇', '苔菇', '苔菇'], ctx: 'dg' }); { let n = 0; while (T.BT() && !T.BT().over && n++ < 400) { T.BT().party.forEach(u => { u.hp = 9999; }); T.cmd('atk', T.BT().foes.findIndex(x => x.hp > 0)); } } flush();
+    q = T.qOpen()[0]; ok(q && q.got === 3 && q.ready, '打倒 3 隻苔菇後委託達成');
+    ing([{ type: 'points', n: 150, why: '委託報酬' }]); ok(T.G().pts !== null && T.G().notes.some(t => /quest_done/.test(t)), '用納爾事件給委託報酬不收，提示用 quest_done');
+    const p0 = T.G().pts; ing([{ type: 'quest_done', name: '清除苔菇', note: '第二次' }]); ok(T.G().pts === p0 + 150 && !T.qOpen().length, '交付後發報酬');
+    ing([{ type: 'quest', name: '找貓', from: '娜塔', goal: '找回走失的貓', kind: '調查', reward: 80 }, { type: 'quest_fail', name: '找貓', why: '貓自己回家了' }]);
+    ok(!T.qOpen().length && /找貓（失敗）/.test(T.questHtml()), '失敗或放棄會記下');
+    for (let i = 0; i < 6; i++) ing([{ type: 'quest', name: '雜事' + i, from: '路人', goal: 'x', reward: 10 }]); ok(T.qOpen().length === 5, '同時最多 5 個委託');
   }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
