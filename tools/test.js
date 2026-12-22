@@ -753,6 +753,20 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     T.undoDay(); g = T.G(); ok(g.day === 1 && g.pts === 321 && !g.pend && !T.undoInfo(), '撤回回到第 1 天結束前');
     g.auto = false; g.started = true; T.storySay && T.storySay('我問葛蕾妲今天要做什麼'); ok(!T.ST().busy, '手動送出時劇情選項只填進輸入框');
   }
+  { // M7-5 灰榆之心太早打倒
+    T.act2('doReset'); let g = T.G(); g.started = true; g.tourDone = true; g.name = '心'; T.fixSave(); g = T.G();
+    for (let i = 1; i <= 6; i++) { g.guard[i] = true; if (g.bound.indexOf(i) < 0) g.bound.push(i); }
+    g.lv = 60; g.hp = T.st(g).hp; g.loc = 'hgate'; T.enter(7); flush(); g = T.G();
+    const hb = T.fd(7).feats.find(x => x.type === 'boss'); ok(T.isHeart(7), '第 7 層首領是灰榆之心');
+    T.startBattle({ type: hb.type, id: hb.id, foes: hb.foes, ctx: 'dg' }); { let n = 0; while (T.BT() && !T.BT().over && n++ < 400) { T.BT().party.forEach(u => { u.hp = 9999; }); T.cmd('atk', T.BT().foes.findIndex(x => x.hp > 0)); } } flush(); ok(T.G().guard[7] && !T.BT(), '打倒灰榆之心'); g = T.G();
+    ok(g.heart && g.heart.early && !g.heart.sealed, '主線沒到就打倒：只算打退');
+    ok(/迷宮沒有死/.test(T.summary()), '探索紀錄寫明迷宮沒有死');
+    ok(/不要寫成迷宮已死/.test(T.heartNote()) && !T.heartBack(7), '真相揭露前不會重新出現');
+    g.base = 'smith'; g.roster.push({ name: '伊瑟琳', bond: 1, jobs: {} }); ok(T.plotIdx() === 3, '伊瑟琳正式契約＝主線第 3 階段');
+    ok(T.heartBack(7) && /再打倒它一次/.test(T.heartNote()) && /首領房/.test(T.goalNow()), '真相揭露後灰榆之心回到首領房');
+    g.roster.pop(); g.base = null;
+    delete g.heart; T.fixSave(); ok(T.G().heart && T.G().heart.early, '舊存檔已打倒第 7 層首領：補記為打退');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();
