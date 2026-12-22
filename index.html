@@ -1159,7 +1159,11 @@ function nwSpec(){return'新人物 {"type":"npc","name":"名字","who":"身分",
 var REP_OK=['npc','lore','gift','monster','ally_join','skill'];
 function apply(ev){var t=ev&&ev.type;
  switch(t){
- case'points':{var n=clamp(parseInt(ev.n,10)||0,-300,300);G.pts=Math.max(0,G.pts+n);return(n>=0?'+':'')+n+' 納爾'}
+ case'points':{var raw=parseInt(ev.n,10)||0,why=String(ev.why||'');
+  if(/賣|售|收購|買|出價|成交/.test(why)){note('上一回合的納爾事件（'+cut(why,20)+'，'+raw+'）沒有入帳：買賣只能由玩家在手帳操作，卡片與素材要在'+LOC[D.CARD_SHOP]+'用手帳賣。正文提到的金額不算數，請照手帳資料的納爾寫，並在劇情裡自然圓回來。');throw new Error('買賣不能用納爾事件，沒有入帳')}
+  var n=clamp(raw,-D.PTS_EV_MAX,D.PTS_EV_MAX);G.pts=Math.max(0,G.pts+n);
+  if(n!==raw)note('上一回合的納爾事件寫了 '+raw+'，超過上限，只入帳 '+n+'。正文提到的金額不算數，現在的納爾以手帳資料為準，請在劇情裡自然圓回來（例如一部分是期票、要過幾天才兌現、被扣了手續費）。');
+  return(n>=0?'+':'')+n+' 納爾'+(n!==raw?'（上限 '+D.PTS_EV_MAX+'）':'')}
  case'hp':{var d=clamp(parseInt(ev.n,10)||0,-30,30);G.hp=clamp(G.hp+d,1,mhp());return'生命 '+(d>=0?'+':'')+d}
  case'gift':{var k=String(ev.item||''),nn=clamp(parseInt(ev.n,10)||1,1,2);if(!ev.kind&&(k==='potion'||k==='fire')){G.items[k]+=nn;return itemName(k)+'×'+nn}var gsk=giftSkill(ev);if(gsk)return offerSkill(gsk);return offerGift(ev)}
  case'npc':return addNpc(ev);

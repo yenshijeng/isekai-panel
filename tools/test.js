@@ -787,6 +787,15 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     const mp0 = g.mp; T.fieldUse('sk' + i, 0); ok(g.hp > 10 && g.mp === mp0 - 4, '戰鬥外用手當會回血、扣 MP');
     g.mp = 0; const hp1 = g.hp; T.fieldUse('sk' + i, 0); ok(g.hp === hp1, 'MP 不夠不能用');
   }
+  { // M7-8 納爾事件：買賣不收、超過上限要告訴 AI
+    T.act2('doReset'); let g = T.G(); g.started = true; g.tourDone = true; g.name = '錢'; T.fixSave(); g = T.G(); g.pts = 100; g.notes = [];
+    T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'points', n: 8500, why: '售出鏽牙鼬卡片與變異素材報酬' }] }));
+    g = T.G(); ok(g.pts === 100, '賣卡片的納爾事件整筆不收');
+    ok(g.notes.some(t => /沒有入帳/.test(t) && /商人公會/.test(t)), '下一回合告訴 AI 要在手帳賣');
+    g.notes = []; T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'points', n: 8500, why: '委託報酬' }] }));
+    g = T.G(); ok(g.pts === 400 && g.notes.some(t => /只入帳 300/.test(t)), '超過上限只入帳 300，並告訴 AI 以手帳為準');
+    ok(/只入帳 300/.test(JSON.stringify(T.compact ? T.compact() : g.notes)), '修正會放進下一回合送給 AI 的資料');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();
