@@ -1,5 +1,5 @@
 (function(){
-/* 異世界迷宮 探索手帳載入器 v1.6：v1.6 雲端存檔：同步碼備份在 LunaTalk 頁面（isk.cloud.code），通報對話時帶給面板（沒有就帶修仙、萬界的）。v1.5：改放 GitHub Pages，由版面規則的小片段載入（之後改載入器只要 push）。v1.5 修正：手機版挑錯對話元件（KeepAlive）、面板載入失敗說明、存檔備份到 LunaTalk 頁面、站內換卡重載。 */
+/* 異世界迷宮 探索手帳載入器 v1.7：v1.7 劇情頁：AI 沒用 <p> 包起來的段落也收進來（之前會整段漏掉）。v1.6 雲端存檔：同步碼備份在 LunaTalk 頁面（isk.cloud.code），通報對話時帶給面板（沒有就帶修仙、萬界的）。v1.5：改放 GitHub Pages，由版面規則的小片段載入（之後改載入器只要 push）。v1.5 修正：手機版挑錯對話元件（KeepAlive）、面板載入失敗說明、存檔備份到 LunaTalk 頁面、站內換卡重載。 */
 if(window.ISK)return;
 var URL_='https://yenshijeng.github.io/isekai-panel/',SEEN='is.embed.seen.v1',UIK='is.embed.ui.v1',OPN='[['+'ISS]]',CLS='[['+'/ISS]]';
 function lg(k){try{return localStorage.getItem(k)}catch(e){return null}}
@@ -61,19 +61,24 @@ p.innerHTML=h.slice(0,i)+'<span style="display:flex;align-items:center;gap:8px;m
 function msgs(sel){var a=[].slice.call(document.querySelectorAll(sel)).filter(function(m){return !root.contains(m)}),vs=function(e){return e.getClientRects().length>0},all=document.querySelectorAll('.message-item,[data-lt="message"]'),on=false;for(var i=0;i<all.length&&!on;i++)if(!root.contains(all[i])&&vs(all[i]))on=true;return on?a.filter(vs):a}
 function blkTxt(el){var c=el.cloneNode(true);[].forEach.call(c.querySelectorAll('br'),function(b){b.replaceWith('\n')});return (c.textContent||'').replace(/\n{3,}/g,'\n\n').trim()}
 function isDlg(t){var m0=t.match(/^[「『][^」』]*[」』]/);return (!!m0&&m0[0].length===t.length)||/^[^\s：:「」]{1,10}[：:]\s*[「『]/.test(t)}
-function parseMsg(item){var rt=item.querySelector('.message-bubble')||item,out=[];
-var els=rt.querySelectorAll('p,hc-btn,hc-collapse,.hc-hr,li');
-[].forEach.call(els,function(el){var tg=el.tagName;
-if(el.closest('pre,.is-ev,hc-form,.action-buttons,.message-actions,.thinking-panel,#is-root'))return;
-if(tg!=='HC-COLLAPSE'&&el.closest('hc-collapse'))return;
-if(tg!=='HC-BTN'&&el.closest('hc-btn'))return;
+function parseMsg(item){var rt=item.querySelector('.message-bubble')||item,out=[],buf='';
+var SKIP='pre,.is-ev,hc-form,.action-buttons,.message-actions,.thinking-panel,#is-root,style,script';
+function flush(){var t=buf.replace(/[ \t\u3000]*\n[ \t\u3000]*/g,'\n').trim();buf='';if(!t)return;t.split(/\n{2,}/).forEach(function(l){l=l.trim();if(l)out.push({k:isDlg(l)?'d':'p',t:l})})}
+function one(el){var tg=el.tagName;
 if(tg==='HC-BTN'){var t=blkTxt(el);if(t)out.push({k:'btn',s:(el.getAttribute('send')||t),t:t});return}
 if(tg==='HC-COLLAPSE'){out.push({k:'col',h:el.getAttribute('title')||'',t:blkTxt(el)});return}
 if(el.classList.contains('hc-hr')){out.push({k:'hr'});return}
 if(el.classList.contains('hc-h1'))return;
 var t2=blkTxt(el);if(!t2)return;
-var c=el.classList,k=c.contains('hc-st')?'st':c.contains('hc-d')?'d':c.contains('hc-p')?'p':isDlg(t2)?'d':'p';out.push({k:k,t:t2})});
-if(!out.length){var tx=(rt.innerText||'').trim();if(tx)tx.split(/\n+/).forEach(function(l){l=l.trim();if(l)out.push({k:isDlg(l)?'d':'p',t:l})})}
+var c=el.classList,k=c.contains('hc-st')?'st':c.contains('hc-d')?'d':c.contains('hc-p')?'p':isDlg(t2)?'d':'p';out.push({k:k,t:t2})}
+/* 依畫面順序走一遍：認得的段落照舊處理；沒有包在段落裡的文字（AI 漏了 <p>）也收進來，不再整段漏掉 */
+function walk(n){[].forEach.call(n.childNodes,function(c){
+if(c.nodeType===3){buf+=c.nodeValue;return}if(c.nodeType!==1)return;
+if(c.matches(SKIP))return;
+if(c.matches('p,hc-btn,hc-collapse,.hc-hr,li')){flush();one(c);return}
+if(c.tagName==='BR'){buf+='\n';return}
+var blk=/^(DIV|SECTION|ARTICLE|BLOCKQUOTE|UL|OL|H[1-6]|TABLE|HEADER|FOOTER)$/.test(c.tagName);if(blk)flush();walk(c);if(blk)flush()})}
+walk(rt);flush();
 return out}
 function storyScan(){if(!ready)return;
 var items=msgs('.message-item.is-ai.ai-message,[data-lt="message"][data-lt-role="ai"]').filter(function(m){return !m.classList.contains('is-system-only')&&!m.classList.contains('summary-message')});
@@ -120,7 +125,7 @@ frame=document.createElement('iframe');frame.setAttribute('title','isekai-panel'
 root.insertBefore(frame,root.querySelector('.is-fab'));
 root.addEventListener('click',function(e){var f=e.target.closest('[data-f]');if(f){failHide();if(f.getAttribute('data-f')==='back')setOpen(false);else{ready=false;frame.src=URL_+(URL_.indexOf('?')<0?'?':'&')+'_='+Date.now();watch()}return}var a=e.target.closest('[data-a]');if(!a)return;setOpen(a.dataset.a==='open')});
 document.body.appendChild(root);if(first)setOpen(true);ui();if(open)watch();try{netHook()}catch(e){}
-window.ISK={ver:'1.6',dispose:dispose};
+window.ISK={ver:'1.7',dispose:dispose};
 try{if(window.luna){
 if(typeof luna.beforeSend==='function')luna.beforeSend(function(t){try{
 if(typeof t!=='string'||!t.trim()||t.indexOf(OPN)>=0)return t;

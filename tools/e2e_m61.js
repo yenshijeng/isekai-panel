@@ -38,7 +38,7 @@ async function boot(b, hostCode, started) {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   { // 1. 裝置 A：頁面上的同步碼被採用、自動上傳、排行榜上榜
     const { h, f, errs, conv, ctx } = await boot(b, CODE, true);
-    ok(await h.evaluate(() => window.ISK.ver === '1.6'), '載入器 v1.6');
+    ok(await h.evaluate(() => window.ISK.ver === '1.7'), '載入器 v1.7');
     await conv(); await h.waitForTimeout(2500);
     await f.evaluate(() => { const G = window.__t.G(); G.lv = 5; G.guard[2] = true; window.__t.persist() });
     await h.waitForTimeout(2500);
