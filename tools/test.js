@@ -848,6 +848,23 @@ console.log('5 個分頁 × ' + Object.keys(D.LOC).length + ' 個地點、入口
     ok(!T.BT() && T.G().notes.some(t => /巴澤爾/.test(t)), '敵人有巴澤爾時不開戰，並請 AI 圓回來');
     T.ingest(JSON.stringify({ protocol: 'isekai/v1', events: [{ type: 'battle', enemies: [{ name: '清道夫傭兵', n: 2 }] }] })); ok(!!T.BT() || !!T.G().pendBt || /清道夫/.test(JSON.stringify(T.G())), '沒有巴澤爾的戰鬥照常收');
   }
+  { // M8-1 百層迷宮
+    T.act2('doReset'); let g = T.G(); g.started = true; g.tourDone = true; g.name = '百'; T.fixSave(); g = T.G(); g.notes = [];
+    const k = T.keeperIdx(), h1 = T.hyIdx(1), h10 = T.hyIdx(10), h11 = T.hyIdx(11), h30 = T.hyIdx(30);
+    ok(k && h1 === k + 1 && h30 && D.FL[h1].elv === 19 && D.FL[h30].elv === 42 && D.HY.elv(100) === 95, '百層迷宮 30 層接在珀蘭後面，魔物等級 19→42（第 100 層 95）');
+    ok(D.FL[h10].boss === '老白楊' && D.FL[T.hyIdx(20)].boss === '大鹽蚓' && D.FL[h30].boss === '大鐘機兵', '第 10、20、30 層是守門首領');
+    ok(!T.hyOpen() && !T.locOk('pdeep') && T.locOk('pgate'), '還沒開放時看不到入口');
+    g.guard[k] = 1; ok(!T.hyOpen(), '只打倒守門者還不夠（主線要到真相）');
+    g.roster.push({ name: '伊瑟琳', bond: 1, lv: 20, jobs: {}, job: 'shrine' }); ok(T.hyOpen() && T.locOk('pdeep') && T.G().notes.some(t => /百層迷宮開放/.test(t)), '守門者＋伊瑟琳正式契約後開放，並通知 AI');
+    g.roster = g.roster.filter(r => r.name !== '伊瑟琳'); ok(T.hyOpen(), '開放後就不會再關上');
+    ok(JSON.stringify(T.startFloors('hy')) === JSON.stringify([h1]), '一開始只能從第 1 層進');
+    for (let f = h1; f < h10; f++) g.guard[f] = 1; ok(JSON.stringify(T.startFloors('hy')) === JSON.stringify([h1]), '沒打倒第 10 層的守門首領前，第 11 層不能直接進');
+    g.guard[h10] = 1; ok(JSON.stringify(T.startFloors('hy')) === JSON.stringify([h1, h11]), '打倒第 10 層後解鎖第 11 層傳送點');
+    g.seen[h1] = { '1,1': 1 }; g.slain[h1 + ':m1'] = 1; g.seen[k] = { '1,1': 1 }; T.ef(h11, 'start');
+    ok(!g.seen[h1] && !g.slain[h1 + ':m1'] && g.seen[k], '進入下一座城鎮時，舊城鎮只留打通紀錄（珀蘭不受影響）');
+    g.in = false; g.lv = 94; g.xp = 0; T.lvUp(g, 99999999); ok(g.lv === 95 && g.xp === 0, '等級上限 95');
+    ok(!T.saintOk(), '沒有第 100 層時不給聖者');
+  }
   console.log(fail ? `\n有 ${fail} 項失敗` : '\n全部通過');
   process.exit(fail ? 1 : 0);
 })();

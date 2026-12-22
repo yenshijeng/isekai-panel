@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 var D={};
-D.VER='0.9.14';
+D.VER='0.10.0';
 
 // ===== 地點 =====
 // 鍵名以 p 開頭的是珀蘭城，其餘是灰榆鎮。
@@ -17,7 +17,8 @@ D.LOC={
  pmarket:'珀蘭城・商人公會',
  ptemple:'珀蘭城・大神殿',
  pinn:'珀蘭城・旅館',
- pgate:'珀蘭大迷宮入口'
+ pgate:'珀蘭大迷宮入口',
+ pdeep:'百層迷宮入口'   // 結局後才開放（見 D.HY）
 };
 // AI 時空列出現這些字時，手帳會自動換到對應地點。
 D.LOC_ALIAS={
@@ -30,7 +31,8 @@ D.LOC_ALIAS={
  pmarket:['商人公會'],
  ptemple:['大神殿'],
  pinn:['珀蘭城・旅館','珀蘭旅館','珀蘭的旅館'],
- pgate:['珀蘭大迷宮入口','珀蘭大迷宮','大迷宮入口']
+ pgate:['珀蘭大迷宮入口','珀蘭大迷宮','大迷宮入口'],
+ pdeep:['百層迷宮入口','百層迷宮','名單之門']
 };
 D.SHOPS=['hguild','pmarket'];   // 可以買補給的地點
 D.SMITH='smith';
@@ -39,7 +41,8 @@ D.INN_FEE=10;                   // 珀蘭城・旅館：每人每晚的住宿費
 // ===== 迷宮 =====
 D.DUNGEON={
  hui:{n:'灰榆迷宮',gate:'hgate',fee:0,intro:'鎮外森林的土丘上，有一面純黑的牆。穿過去就是迷宮。'},
- po:{n:'珀蘭大迷宮',gate:'pgate',fee:20,lvOff:6,intro:'城中心的石造入口，公會的人在門口收入場費。'}
+ po:{n:'珀蘭大迷宮',gate:'pgate',fee:20,lvOff:6,intro:'城中心的石造入口，公會的人在門口收入場費。'},
+ hy:{n:'百層迷宮',gate:'pdeep',fee:0,intro:'珀蘭大迷宮第 12 層，守門者身後的石門。門上刻滿細小的紋路，像一份很長的名單。每 10 層是一座被迷宮吞掉的城鎮。'}
 };
 
 // ===== 道具 =====
@@ -77,6 +80,18 @@ D.EN={
  '絲繭蟲':  {hp:17,d:5.5, xp:4,pts:6, shape:'bug',  col:'#e0e0d0',img:'cocoon',  weak:['火'],agi:7, hit:{k:'slow',p:.4}},
  '鐵角牛':  {hp:24,d:7, xp:8,pts:11,shape:'quad', col:'#4a4a52',img:'bull',    weak:['水'],agi:7, charge:{every:3,mult:2.0}},
  '獨眼岩偶':{hp:26,d:8,xp:9,pts:12,shape:'giant',col:'#8a8a82',img:'golem',   weak:['風'],agi:3, sluggish:1},
+ // 百層迷宮：白楊村（1–10 層）
+ '荊棘稻草人':{hp:22,d:6, xp:6,pts:8, shape:'human',col:'#b89a4a',img:'scarecrow',weak:['火'],agi:6, hit:{k:'bind',p:.2}},
+ '苔背野豬':  {hp:25,d:7, xp:7,pts:9, shape:'quad', col:'#5a6a3a',img:'boar',     weak:['風'],agi:8, charge:{every:3,mult:1.8}},
+ '螢藤精':    {hp:16,d:6, xp:6,pts:8, shape:'ghost',col:'#a8c84a',img:'vinewisp', weak:['火'],agi:12,cast:{elem:'土',mult:1.3,n:'藤鞭'}},
+ // 百層迷宮：鹽井鎮（11–20 層）
+ '鹽晶蜥':    {hp:22,d:6.5, xp:7,pts:9, shape:'quad', col:'#d8d8d0',img:'saltlizard',weak:['水'],arm:2,agi:9},
+ '礦坑蝙蝠':  {hp:16,d:6, xp:6,pts:8, shape:'bug',  col:'#6a5a4a',img:'minebat',  weak:['土'],agi:15,drain:.4},
+ '鹽偶礦工':  {hp:27,d:7, xp:8,pts:10,shape:'human',col:'#e0dcd0',img:'saltminer',weak:['水'],agi:5, hit:{k:'stone',p:.1}},
+ // 百層迷宮：鐘塔城（21–30 層）
+ '發條獵犬':  {hp:20,d:7, xp:7,pts:9, shape:'quad', col:'#c8a04a',img:'clockhound',weak:['水'],agi:15,pack:1},
+ '石像鬼':    {hp:26,d:7, xp:8,pts:10,shape:'ghost',col:'#8a8a92',img:'gargoyle', weak:['風'],arm:3,agi:7},
+ '鐘樓人偶':  {hp:20,d:6.5, xp:8,pts:10,shape:'human',col:'#6a4a7a',img:'bellpuppet',weak:['土'],agi:9, aoe:{every:3,mult:.6,elem:'風',n:'鐘聲'}},
  // 地面戰鬥用
  '地痞':    {hp:18,d:6, xp:4,pts:6, shape:'human',col:'#7a6a4a',img:'thug'},
  '小偷':    {hp:14,d:5, xp:3,pts:5, shape:'human',col:'#4a4a5a',img:'thug'}
@@ -103,7 +118,14 @@ D.BOSS={
  '水道祭司':{base:'鏡鱗魚人',uniq:1,img:'priest',shape:'giant',col:'#3a8a9a'},
  '大毒棘蠍':{base:'毒棘蠍'},
  '大鐵角牛':{base:'鐵角牛'},
- '歷代名單的守門者':{base:'獨眼岩偶',uniq:1,img:'keeper',shape:'giant',col:'#6a6a7a'}
+ '歷代名單的守門者':{base:'獨眼岩偶',uniq:1,img:'keeper',shape:'giant',col:'#6a6a7a'},
+ // 百層迷宮：每段前 9 層是該段魔物的大型個體，第 10 層是守門首領
+ '大荊棘稻草人':{base:'荊棘稻草人'},'大苔背野豬':{base:'苔背野豬'},'大螢藤精':{base:'螢藤精'},
+ '老白楊':{base:'荊棘稻草人',uniq:1,img:'poplar',shape:'giant',col:'#d8d8c8'},
+ '大鹽晶蜥':{base:'鹽晶蜥'},'大礦坑蝙蝠':{base:'礦坑蝙蝠'},'大鹽偶礦工':{base:'鹽偶礦工'},
+ '大鹽蚓':{base:'鹽晶蜥',uniq:1,img:'saltworm',shape:'giant',col:'#e8dcd8'},
+ '大發條獵犬':{base:'發條獵犬'},'大石像鬼':{base:'石像鬼'},'大鐘樓人偶':{base:'鐘樓人偶'},
+ '大鐘機兵':{base:'石像鬼',uniq:1,img:'bellgolem',shape:'giant',col:'#b8903a'}
 };
 
 // ===== 異常狀態 =====
@@ -300,6 +322,21 @@ D.FL=[null,
  fl('po',12,15,'歷代名單的守門者',['獨眼岩偶','鐵角牛','毒棘蠍'])
 ];
 
+// ===== 百層迷宮（結局後內容）=====
+// 每 10 層是一座被迷宮吞掉的城鎮；第 10、20、30… 層是守門首領。魔物等級＝18＋⌈0.77×層數⌉（第 100 層＝95）。
+// 開放：打倒珀蘭第 12 層的守門者，且主線進度到真相（伊瑟琳正式契約）。
+D.HY={floors:30,band:10,bands:[
+ {n:'白楊村',mons:['荊棘稻草人','苔背野豬','螢藤精'],boss:'老白楊',wall:[[196,206,184],[150,166,140]],door:[120,104,72]},
+ {n:'鹽井鎮',mons:['鹽晶蜥','礦坑蝙蝠','鹽偶礦工'],boss:'大鹽蚓',wall:[[230,228,222],[196,200,206]],door:[150,138,126]},
+ {n:'鐘塔城',mons:['發條獵犬','石像鬼','鐘樓人偶'],boss:'大鐘機兵',wall:[[176,200,180],[140,164,150]],door:[168,124,64]}
+]};
+D.HY.elv=function(n){return 18+Math.ceil(.77*n)};
+(function(){for(var n=1;n<=D.HY.floors;n++){var b=D.HY.bands[Math.floor((n-1)/10)],k=(n-1)%10,ms=b.mons,mons=[ms[k%3],ms[(k+1)%3],ms[(k+2)%3]];
+ D.FL.push({dg:'hy',lv:n,elv:D.HY.elv(n),n:'百層迷宮・第'+n+'層（'+b.n+'）',size:Math.min(16,13+Math.floor((n-1)/10)+(k>=5?1:0)),seed:9000+n*1101,boss:k===9?b.boss:'大'+ms[k%3],mons:mons,nM:14,band:Math.floor((n-1)/10)})}})();
+D.LV_MAX=95;          // 主角與同伴的等級上限
+D.SAINT='聖者';       // 等級 95 且打通百層迷宮第 100 層的稱號
+
+
 // 一次遭遇的魔物數量上限（依層數）
 D.encounterCap=function(lv){return lv>=8?4:lv>=4?3:lv>=2?2:1};
 
@@ -321,6 +358,7 @@ D.PAL=[null];
 D.FL.forEach(function(f){
  if(!f)return;
  if(f.dg==='hui'){var t=(f.lv-1)/6;D.PAL.push(pal(mix([198,204,154],[214,188,152],t),[150,108,62]))}
+ else if(f.dg==='hy'){var B=D.HY.bands[f.band],v=((f.lv-1)%10)/9;D.PAL.push(pal(mix(B.wall[0],B.wall[1],v),B.door))}
  else{var u=(f.lv-1)/11;D.PAL.push(pal(mix([216,214,206],[164,188,224],u),[146,124,100]))}
 });
 

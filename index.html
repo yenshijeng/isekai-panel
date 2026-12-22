@@ -431,7 +431,7 @@ function jobNeed(l){return Math.round(D.JOB_XP*Math.pow(l,D.JOB_EXP))}
 function gapMod(l,m){return Math.max(D.XP_GAP_MIN,1-D.XP_GAP*Math.max(0,l-m))}
 function gainXp(foes,flv){var ups=[],mult=expMult(),raw=foes.reduce(function(a,f){return a+f.tr.xp},0);
  members().forEach(function(u){var b=st(u),l0=u.lv,bp0=u===G?bpTotal():0;
-  u.xp=(u.xp||0)+Math.max(1,Math.round(raw*gapMod(u.lv,flv)*mult));while(u.xp>=xpNeed(u.lv)){u.xp-=xpNeed(u.lv);u.lv++}
+  u.xp=(u.xp||0)+Math.max(1,Math.round(raw*gapMod(u.lv,flv)*mult));while(u.lv<D.LV_MAX&&u.xp>=xpNeed(u.lv)){u.xp-=xpNeed(u.lv);u.lv++}if(u.lv>=D.LV_MAX)u.xp=0;
   var jx=Math.max(1,Math.round(raw*mult)),jups=[];
   jobOf(u).forEach(function(j){var o=u===G?G.jobs[j]:u.jobs[j];if(!o)return;var j0=o.lv;o.xp=(o.xp||0)+jx;while(o.xp>=jobNeed(o.lv)){o.xp-=jobNeed(o.lv);o.lv++}if(o.lv>j0)jups.push(jn(j,u)+' Lv.'+o.lv)});
   var a=st(u);u.hp=Math.max(1,u.hp+a.hp-b.hp);u.mp=Math.max(0,u.mp+a.mp-b.mp);
@@ -469,7 +469,7 @@ function isDark(){return false}
 var turn=0,px=1.5,py=1.5,ang=0,tx=1.5,ty=1.5,tang=0,flash=0;
 function snapView(){px=tx=G.x+.5;py=ty=G.y+.5;turn=G.turn;ang=tang=-Math.PI/2+turn*Math.PI/2}
 function reveal(){var k=G.f,s=G.seen[k]||(G.seen[k]={});for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++)s[(G.x+dx)+','+(G.y+dy)]=1}
-function enterFloor(f,mode){G.f=f;CUR=makeCur(f);var d=fd(f);if(mode==='up'){G.x=d.boss.x;G.y=d.boss.y}else{G.x=1;G.y=1}
+function enterFloor(f,mode){G.f=f;hyPrune(f);CUR=makeCur(f);var d=fd(f);if(mode==='up'){G.x=d.boss.x;G.y=d.boss.y}else{G.x=1;G.y=1}
  var best=0;for(var k=0;k<4;k++){if(CUR[G.y+DY[k]]&&CUR[G.y+DY[k]][G.x+DX[k]]!=='#'){best=k;break}}
  G.turn=best;snapView();reveal();if(G.in&&G.run&&f>G.run.deep)G.run.deep=f;persist();upd()}
 function dir(){return((turn%4)+4)%4}
@@ -526,11 +526,17 @@ function summary(ending){var r=R(),L=['【探索紀錄】'],f0=r.from||G.f;
  return L.join('\n')}
 function sendOut(text){var mr=/^【(戰鬥結果|探索紀錄)】/.test(String(text||''));if(mr){var mp=String(text).match(/納爾\s*\+\s*(\d+)/);G.postRes={pts:mp?parseInt(mp[1],10):-1}}else G.postRes=null;ST.evs=[];ST.res='';ST.go=null;ST.busy=true;TAB='story';if(P){post({t:'fill',text:text,send:G.auto,keep:true});if(!G.auto)ST.busy=false}else{toast('（測試模式）'+text.split('\n')[0]);ST.busy=false}render()}
 function exitDungeon(){recruitCheck();var txt=summary();G.loc=R().warp?sleepLoc():DG[FL[G.f].dg].gate;G.in=false;G.idle=0;healAll();G.run=null;BT=null;persist();DGMODE=null;sendOut(txt)}
+function keeperIdx(){for(var f=1;f<FL.length;f++)if(FL[f].boss==='歷代名單的守門者')return f;return 0}
+function hyOpen(){if(G.hyOpen)return true;var k=keeperIdx();if(k&&G.guard&&G.guard[k]&&plotIdx()>=3){G.hyOpen=G.day||1;note('百層迷宮開放了：珀蘭大迷宮第 12 層守門者身後的石門打開，地點「'+LOC.pdeep+'」可以去了。石門上刻的紋路，正是伊瑟琳那份紀錄上的城鎮名單；每 10 層是一座被迷宮吞掉的城鎮（白楊村、鹽井鎮、鐘塔城…）。可以照劇情寫隊伍發現石門開了。');toast('百層迷宮開放了');return true}return false}
+function locOk(k){return k!=='pdeep'||hyOpen()}
+function hyIdx(n){for(var f=1;f<FL.length;f++)if(FL[f].dg==='hy'&&FL[f].lv===n)return f;return 0}
+function saintOk(){var f=hyIdx(100);return !!(f&&G.guard[f]&&G.lv>=D.LV_MAX)}
+function hyPrune(f){var F=FL[f];if(!F||F.dg!=='hy')return;Object.keys(G.seen).forEach(function(k){var X=FL[+k];if(X&&X.dg==='hy'&&X.band!==F.band)delete G.seen[k]});Object.keys(G.slain).forEach(function(k){var X=FL[+k.split(':')[0]];if(X&&X.dg==='hy'&&X.band!==F.band)delete G.slain[k]})}
 function dgFloors(dg){var o=[];for(var f=1;f<FL.length;f++)if(FL[f].dg===dg)o.push(f);return o}
 function isLast(f){return !FL[f+1]||FL[f+1].dg!==FL[f].dg}
 function gateDg(){var hit=null;Object.keys(DG).forEach(function(k){if(DG[k].gate===G.loc)hit=k});return hit}
 function entryFee(dg){return DG[dg].fee*(1+G.party.length)}
-function startFloors(dg){var fs=dgFloors(dg),o=[fs[0]];for(var i=1;i<fs.length;i++)if(G.bound.indexOf(fs[i-1])>=0)o.push(fs[i]);return o}
+function startFloors(dg){var fs=dgFloors(dg),o=[fs[0]];if(dg==='hy'){for(var j=1;j<fs.length;j++)if(FL[fs[j]].lv%D.HY.band===1&&G.guard[fs[j-1]])o.push(fs[j]);return o}for(var i=1;i<fs.length;i++)if(G.bound.indexOf(fs[i-1])>=0)o.push(fs[i]);return o}
 function warpCost(){return Math.ceil(mmp()*D.WARP_MP*(G.rooms&&G.rooms.gate?.5:1))}
 function enterDungeon(f,how){if(G.dead)return;f=+f;var dg=FL[f]&&FL[f].dg;if(!dg||startFloors(dg).indexOf(f)<0)return;
  var warp=how==='warp',fee=warp?0:entryFee(dg);
@@ -541,7 +547,7 @@ function enterDungeon(f,how){if(G.dead)return;f=+f;var dg=FL[f]&&FL[f].dg;if(!dg
  if(dg==='po')setFlag('poEnter');if(!jcv('entered')){jcAdd('entered');var gj=grantJobs();gj.forEach(say)}TAB='dg';DGMODE=null;persist();render()}
 
 // ===== 入口小房間、階梯 =====
-function springMenu(){var h='<h3>⬛ 入口小房間（'+FL[G.f].n+'）</h3><div class="mut">'+(G.guard[G.f]?'這一層的首領已經打倒，通往下一層的路開著。':'這一層的首領還在首領房裡。')+'</div>';
+function springMenu(){var h='<h3>⬛ 入口小房間（'+FL[G.f].n+'）</h3>'+(FL[G.f].dg==='hy'?'<figure class="s-pic"><img src="'+IMG_BASE+'loc/isk_loc_b'+(FL[G.f].band+1)+'.webp" alt="" onerror="this.parentNode.remove()"></figure>':'')+'<div class="mut">'+(G.guard[G.f]?'這一層的首領已經打倒，通往下一層的路開著。':'這一層的首領還在首領房裡。')+'</div>';
  h+='<button class="btn" data-m="rest">休息：全隊回復，這層的魔物會重新湧出</button>';
  h+='<button class="btn amb" data-m="surface">穿過黑牆回地面</button>';
  h+='<button class="btn" data-m="close">關閉</button>';modal(h)}
@@ -553,7 +559,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-m]')
  if(m==='rest'){healAll();R().rests++;Object.keys(G.slain).forEach(function(k){if(k.indexOf(G.f+':')===0)delete G.slain[k]});say('在入口小房間休息。傷勢恢復了，但迷宮也趁這段時間重新湧出了魔物。');closeModal();persist();upd();return}
  if(m==='surface'){modal('<div data-lock><h3>回地面？</h3><div class="mut">會把這趟的探索紀錄一次送給 AI，由它接寫回到地面的場面。回到地面後生命會回滿。</div><button class="btn amb" data-m="surface2">穿過黑牆回地面</button><button class="btn" data-m="close">再逛逛</button></div>');return}
  if(m==='surface2'){closeModal();exitDungeon();return}
- if(m==='descend'){closeModal();if(isLast(G.f)){modal('<h3>最深處</h3><div class="mut">'+(FL[G.f].dg==='po'?'再往下的樓層還沒有開放。':'這裡已經是迷宮的最深處。')+'</div><button class="btn" data-m="close">關閉</button>');return}
+ if(m==='descend'){closeModal();if(isLast(G.f)){modal('<h3>最深處</h3><div class="mut">'+(FL[G.f].dg!=='hui'?'再往下的樓層還沒有開放。':'這裡已經是迷宮的最深處。')+'</div><button class="btn" data-m="close">關閉</button>');return}
   enterFloor(G.f+1,'start');say('你們穿過黑牆，來到'+FL[G.f].n+'。');return}
  if(m==='bossgo'){closeModal();if(PB)startBattle({type:'boss',id:PB.id,foes:PB.foes,ctx:'dg'});return}
  if(m==='sk'){closeModal();cmd(a);return}if(m==='skh'){closeModal();healPlayer(+a);return}if(m==='skr'){revivePlayer(+a);return}if(m==='it'){useItem(a);return}if(m==='itt'){useItemOn(a,+b.dataset.t);return}
@@ -902,7 +908,7 @@ function bountyHit(k){var b=G.bounty;if(!b)return null;Object.keys(k).forEach(fu
 function knownSpecies(){var o={};for(var f=1;f<FL.length;f++){if(f===1||G.guard[f-1]||G.guard[f])FL[f].mons.forEach(function(m){o[m]=1})}return Object.keys(o)}
 function deepest(){var d=1;for(var f=1;f<FL.length;f++)if(G.guard[f])d=f;return d}
 function stayers(){return G.roster.filter(function(p){return G.party.indexOf(p.name)<0&&p.state!=='dead'})}
-function lvUp(u,x){u.xp=(u.xp||0)+x;var l0=u.lv;while(u.xp>=xpNeed(u.lv)){u.xp-=xpNeed(u.lv);u.lv++}return u.lv>l0}
+function lvUp(u,x){u.xp=(u.xp||0)+x;var l0=u.lv;while(u.lv<D.LV_MAX&&u.xp>=xpNeed(u.lv)){u.xp-=xpNeed(u.lv);u.lv++}if(u.lv>=D.LV_MAX)u.xp=0;return u.lv>l0}
 var NIGHTAT='';
 function inPolan(){return String(G.loc||'').charAt(0)==='p'}
 function innFee(){return D.INN_FEE*(1+G.party.length)}
@@ -1191,7 +1197,7 @@ function apply(ev){var t=ev&&ev.type;
  case'skill':return offerSkill(ev);
  case'lore':return addLore(ev);
  case'monster':{var vn=addVariant(ev);return vn?'記下魔物：'+vn:null}
- case'go':{if(G.in)return null;if(LOC[ev.place]){G.loc=ev.place;return'前往'+LOC[ev.place]}throw new Error('未知地點')}
+ case'go':{if(G.in)return null;if(LOC[ev.place]&&locOk(ev.place)){G.loc=ev.place;return'前往'+LOC[ev.place]}throw new Error('未知地點')}
  case'open':{var OT={stat:'⌚ 查看狀態',shop:'🛒 打開商店',dg:'🧭 迷宮'},tb=String(ev.tab||'stat');if(!OT[tb])tb='stat';ST.go={tab:tb,label:OT[tb]};return''}
  case'ally_join':{var nm=String(ev.name||'').trim().slice(0,12);if(!nm)throw new Error('沒有名字');if(!D.COMP[nm])return offerGuest(ev);if(G.party.indexOf(nm)>=0)return null;if(!person(nm)&&!recruitOk(nm))throw new Error('還不能招募'+nm+'：'+D.RECRUIT[nm].d);
   var er=joinParty(nm);if(er==='隊伍已滿')return nm+' 加入（隊伍已滿，先待命）';if(er)throw new Error(er);return nm+' 加入隊伍'}
@@ -1349,7 +1355,7 @@ function rkShow(){modal('<h3>🏆 等級排行榜</h3><div id="rk-list"><div cla
 
 // ===== 與載入器溝通 =====
 function post(m){if(P)try{P.postMessage(Object.assign({lt:1},m),'*')}catch(e){}}
-function compact(pk){var o={'主角':G.name||'','位置':G.in?'迷宮：'+FL[G.f].n:LOC[G.loc],'等級':G.lv,'生命':G.hp+'/'+mhp(),'MP':G.mp+'/'+mmp(),'站位':rowOf(G)==='f'?'前衛':'後衛','性別':G.sex||'未設定','職業':G.active.map(function(j){return jn(j,G)+' Lv.'+G.jobs[j].lv}).join('、'),'納爾':G.pts,'攻擊強化':(G.ua|0),'防禦強化':(G.ud|0),'卡片':Object.keys(G.cards||{}).filter(function(k){return G.cards[k]>0}).map(function(k){return k+'×'+G.cards[k]}).join('、')||'無'};
+function compact(pk){var o={'主角':G.name||'','位置':G.in?'迷宮：'+FL[G.f].n:LOC[G.loc],'等級':G.lv,'生命':G.hp+'/'+mhp(),'MP':G.mp+'/'+mmp(),'站位':rowOf(G)==='f'?'前衛':'後衛','性別':G.sex||'未設定','稱號':saintOk()?D.SAINT:'','百層迷宮':G.hyOpen?'已開放':'未開放','職業':G.active.map(function(j){return jn(j,G)+' Lv.'+G.jobs[j].lv}).join('、'),'納爾':G.pts,'攻擊強化':(G.ua|0),'防禦強化':(G.ud|0),'卡片':Object.keys(G.cards||{}).filter(function(k){return G.cards[k]>0}).map(function(k){return k+'×'+G.cards[k]}).join('、')||'無'};
  var it={};Object.keys(ITEM).forEach(function(k){if(G.items[k])it[ITEM[k].n]=G.items[k]});if(Object.keys(it).length)o['道具']=it;
  o['第幾天']=G.day+(G.today.went?'（今天已下過迷宮）':'');o['據點']=G.base?'殘火工坊（房間：工坊、大廳'+Object.keys(G.rooms).map(function(k){return'、'+D.ROOMS[k].n}).join('')+Object.keys(G.proom).map(function(n){return'、'+n+'的個人房'}).join('')+'）':'尚未取得（住'+zw('旅館')+'）';
  o['隊伍']=partyList().map(function(p){var s=st(p),t=tplOf(p);return{'名':p.name,'職業':jn(p.job,p)+' Lv.'+p.jobs[p.job].lv,'等級':p.lv,'站位':rowOf(p)==='f'?'前衛':'後衛','生命':p.hp+'/'+s.hp,'契約':BOND[p.bond|0],'同行天數':p.days|0,'個人事件':(p.ev|0)+'/2','下一階段':nextBond(p)}});
@@ -1372,7 +1378,7 @@ function tailFor(){var t=tailRaw(),c=LOC[G.loc]||'';t=zwk(t);if(c)t=t.split(zwk(
 function tailRaw(){var t='\n（以上是探索手帳資料：數值以此為準，不要自行計算。每回合都要有時空列、正文、2到4個行動按鈕、狀態欄。';
  if(G.dead)return t+'玩家已全隊覆沒，請寫出結局，不再提供行動按鈕。）';
  if(G.battle&&G.battle.pending)return t+'戰鬥正在探索手帳上進行，等玩家送來【戰鬥結果】再接寫。）';
- t+='現在在地面「'+LOC[G.loc]+'」，只寫地面的劇情。時空列的地點只用手帳的地點名稱；劇情換地點時，isk 區塊要輸出 go 事件，place 用代碼（'+Object.keys(LOC).map(function(k){return k+'＝'+zw(LOC[k])}).join('、')+'）。狀態欄只寫在場、隊伍、今天、線索四行，不寫數字。';if(gateDg())t+='玩家現在就在迷宮入口：正文停在黑牆前，行動按鈕不可以是走進黑牆或進入迷宮，最後一段寫「📒 準備好了就在探索手帳按「進入迷宮」。」';t+='迷宮裡的探索與戰鬥都由探索手帳處理，玩家要下迷宮時，請他自己到迷宮入口，在探索手帳按「進入迷宮」，不要寫玩家已經進入迷宮。';
+ t+='現在在地面「'+LOC[G.loc]+'」，只寫地面的劇情。時空列的地點只用手帳的地點名稱；劇情換地點時，isk 區塊要輸出 go 事件，place 用代碼（'+Object.keys(LOC).filter(locOk).map(function(k){return k+'＝'+zw(LOC[k])}).join('、')+'）。狀態欄只寫在場、隊伍、今天、線索四行，不寫數字。';if(gateDg())t+='玩家現在就在迷宮入口：正文停在黑牆前，行動按鈕不可以是走進黑牆或進入迷宮，最後一段寫「📒 準備好了就在探索手帳按「進入迷宮」。」';t+='迷宮裡的探索與戰鬥都由探索手帳處理，玩家要下迷宮時，請他自己到迷宮入口，在探索手帳按「進入迷宮」，不要寫玩家已經進入迷宮。';
  t+='如果玩家這次送來的是【探索紀錄】：請接寫玩家穿過黑牆回到地面的場面，描寫身體狀態與同伴的反應，紀錄裡的內容與數字以探索手帳為準，不要改動，不要編造新的魔物、寶物或樓層。結尾回到地面劇情的行動按鈕。';
  t+='如果是【戰鬥結果】：只寫戰後，不重演、不改結果。【戰鬥結果】【探索紀錄】裡的經驗、納爾、生命、道具都已經入帳，不要再用 points、hp、gift 重複加減；只有委託人另外付的報酬才用 points，金額不要照抄戰利品。';
  t+='如果是【夜晚】：寫當晚和指定同伴在指定地點的相處，再寫到隔天早上；留守產出與數字照紀錄，不要改。';
@@ -1456,7 +1462,7 @@ function guideOpen(){var g=D.GUIDE||[],h='<h3>📖 灰榆探索者公會．新�
 function sbarHtml(){if(BT)return'<div class="mut">戰鬥中：打完後結果會自動送回劇情。</div>';
  if(G.in)return'<div class="mut">🧭 迷宮探索中，離開迷宮後才能和 AI 對話。</div>';
  if(G.dead)return'<div class="mut">本局已結束。要重玩請到 ⚙ 重新開始。</div>';
- var gl=goalHtml(),town=G.loc.charAt(0)==='p'?'p':'h',keys=Object.keys(LOC).filter(function(k){return(k.charAt(0)==='p'?'p':'h')===town});
+ var gl=goalHtml(),town=G.loc.charAt(0)==='p'?'p':'h',keys=Object.keys(LOC).filter(function(k){return(k.charAt(0)==='p'?'p':'h')===town&&locOk(k)});
  var lo='<div class="locs">'+keys.map(function(k){return'<button class="btn'+(G.loc===k?' cur':'')+'" data-act="goLoc" data-arg="'+k+'"'+(ST.busy?' disabled':'')+'>'+LOC[k]+'</button>'}).join('')+'<button class="btn" data-act="goLoc" data-arg="'+(town==='p'?'inn':'pguild')+'"'+(ST.busy?' disabled':'')+'>'+(town==='p'?'↩ 回灰榆鎮':'➜ 前往珀蘭城')+'</button></div>';
  var gd=gateDg(),en=gd?'<button class="btn amb wide" data-act="enterAsk"'+(ST.busy?' disabled':'')+' style="margin:0 0 8px">🌀 進入'+DG[gd].n+'</button>':'';
  if(bpv('warp'))en+='<button class="btn wide" data-act="warpAsk"'+(ST.busy?' disabled':'')+' style="margin:0 0 8px">✨ 直接傳送進入迷宮（MP '+warpCost()+'）</button>';
@@ -1473,7 +1479,7 @@ function storyPush(d){storyMen(d);if(G.repair&&d.id!==G.repair.sid&&!G.in){ST.id
  grabStory(d);ST.blocks=(d.blocks||[]).map(function(b){if(b.k!=='btn')return fwB(b);var t=String(b.t||'').split('\n')[0].replace(/[<>]/g,'').trim().slice(0,40),s2=String(b.s||'').trim();if(!s2||s2.length>120||/[<>]|hc-|title=|bg=/.test(s2))s2=t;return{k:'btn',t:t,s:s2}}).filter(function(b){return b.k!=='btn'||b.t});ST.id=d.id;ST.busy=!!d.busy;ST.lastD=d;
  if(!d.busy&&G.started&&!G.in&&!BT&&G.ls!==d.id){var st0=null,hasGo=/"type"\s*:\s*"go"/.test(String(d.raw||''))||!!G.pmove;G.pmove=null;ST.blocks.forEach(function(b){if(!st0&&b.k==='st')st0=b});
   if(st0&&!hasGo){var AL=D.LOC_ALIAS,hit=null,hl=0;
-   String(st0.t).replace(/​/g,'').split(/[｜|]/).forEach(function(p){p=p.trim();Object.keys(AL).forEach(function(k){AL[k].forEach(function(a){if(p.indexOf(a)>=0&&a.length>hl){hit=k;hl=a.length}})})});
+   String(st0.t).replace(/​/g,'').split(/[｜|]/).forEach(function(p){p=p.trim();Object.keys(AL).filter(locOk).forEach(function(k){AL[k].forEach(function(a){if(p.indexOf(a)>=0&&a.length>hl){hit=k;hl=a.length}})})});
    if(hit&&hit!==G.loc){G.loc=hit;var m0='前往'+LOC[hit];if(ST.evs.indexOf(m0)<0)ST.evs.push(m0)}}
   npcHere(String(d.raw||''),stPlace(st0));G.ls=d.id;ST.miss=findMiss(String(d.raw||''));persist()}
  if(TAB==='story'){var v=$('view'),keep=v.scrollTop;render();v.scrollTop=keep}else{tabDot('story');render()}}
@@ -1516,7 +1522,7 @@ function questHtml(){var o=qOpen(),dn=qList().filter(function(q){return q.st!=='
  o.forEach(function(q){h+='<div style="padding:6px 0;border-top:1px solid var(--line)"><b>'+esc(q.name)+'</b><span class="tag">'+esc(q.kind)+'</span><div class="mut">'+esc(q.from||'')+(q.goal?'｜'+esc(q.goal):'')+'</div><div class="row"><span>'+(q.target?esc(q.target)+' '+(q.got|0)+'/'+q.n+(qReady(q)?' ✔':''):'交付後完成')+'</span><span>報酬 '+q.reward+' 納爾</span></div></div>'});
  if(dn.length)h+='<div class="mut" style="margin-top:6px">最近：'+dn.map(function(q){return esc(q.name)+(q.st==='done'?'（完成）':'（失敗）')}).join('、')+'</div>';return h+'</div>'}
 function statHtml(){var h=G.in?'':dayCard(),s=st(G);
- h+='<h3>你</h3><div class="card"><div class="row"><span>名字</span><b>'+esc(G.name)+'</b></div><div class="row"><span>性別</span><button class="btn sm" data-act="sexToggle">'+(G.sex||'未設定')+'（點一下切換）</button></div><div class="row"><span>等級</span><span>Lv.'+G.lv+'（經驗 '+G.xp+'/'+xpNeed(G.lv)+'）</span></div><div class="row"><span>生命</span><span>'+G.hp+' / '+s.hp+'</span></div><div class="bar"><i style="width:'+Math.round(G.hp/s.hp*100)+'%"></i></div><div class="row"><span>MP</span><span>'+G.mp+' / '+s.mp+'</span></div><div class="row"><span>納爾</span><b style="color:var(--amb)">'+G.pts+'</b></div><div class="row"><span>能力</span><span>腕力 '+s.str+'｜體力 '+s.vit+'｜知力 '+s.int+'｜精神 '+s.mnd+'｜敏捷 '+s.agi+'</span></div><div class="row"><span>攻擊強化</span><span>Lv.'+(G.ua|0)+'（攻擊 '+pdmg()+'）</span></div><div class="row"><span>防禦強化</span><span>Lv.'+(G.ud|0)+'（防禦 '+parmor()+'）</span></div></div>';
+ h+='<h3>你</h3><div class="card"><div class="row"><span>名字</span><b>'+esc(G.name)+'</b></div>'+(saintOk()?'<div class="row"><span>稱號</span><b>✨ '+D.SAINT+'</b></div>':'')+'<div class="row"><span>性別</span><button class="btn sm" data-act="sexToggle">'+(G.sex||'未設定')+'（點一下切換）</button></div><div class="row"><span>等級</span><span>Lv.'+G.lv+'（經驗 '+G.xp+'/'+xpNeed(G.lv)+'）</span></div><div class="row"><span>生命</span><span>'+G.hp+' / '+s.hp+'</span></div><div class="bar"><i style="width:'+Math.round(G.hp/s.hp*100)+'%"></i></div><div class="row"><span>MP</span><span>'+G.mp+' / '+s.mp+'</span></div><div class="row"><span>納爾</span><b style="color:var(--amb)">'+G.pts+'</b></div><div class="row"><span>能力</span><span>腕力 '+s.str+'｜體力 '+s.vit+'｜知力 '+s.int+'｜精神 '+s.mnd+'｜敏捷 '+s.agi+'</span></div><div class="row"><span>攻擊強化</span><span>Lv.'+(G.ua|0)+'（攻擊 '+pdmg()+'）</span></div><div class="row"><span>防禦強化</span><span>Lv.'+(G.ud|0)+'（防禦 '+parmor()+'）</span></div></div>';
  h+=questHtml();
  h+='<h3>道具</h3><div class="card">';var any=0;Object.keys(ITEM).forEach(function(k){if(G.items[k]){any=1;h+='<div class="row"><span>'+ITEM[k].n+'</span><span>×'+G.items[k]+'</span></div>'}});if(!any)h+='<div class="mut">沒有道具。</div>';h+='</div>';
  h+='<button class="btn amb wide" data-act="bp">🎲 獎勵點數（總數 '+bpTotal()+'，剩 '+bpLeft()+'）</button>';
@@ -1555,7 +1561,7 @@ function sysHtml(){return'<h3>📖 指南</h3><div class="card"><div class="mut"
 function setupHtml(){return'<h3>啟用探索手帳</h3><div class="card"><div class="mut">公會發給每位探索者一本手帳，記錄你的狀態、隊伍與走過的樓層。</div><label>你的名字</label><input id="su-name" maxlength="40" placeholder="跟開局表單填的一樣" value="'+esc(G.name)+'"></div><button class="btn amb wide" data-act="start">啟用探索手帳</button><button class="btn wide" data-act="guide" style="margin-top:8px">📖 先看看〈新人須知〉</button>'+(window.LTCloud?'<button class="btn wide" data-act="cloudPick" style="margin-top:8px">☁ 從雲端載入進度（換裝置時）</button>':'')}
 // ===== 迷宮頁 =====
 function entryHtml(){var gd=gateDg(),h='<h3>迷宮</h3><div class="card"><div class="mut">進入迷宮後，你會用第一人稱自己走路、開門、戰鬥；這段期間不會和 AI 對話，離開時才把探索紀錄一次交給它。</div>';
- Object.keys(DG).forEach(function(k){var fs=dgFloors(k),n=fs.filter(function(f){return G.guard[f]}).length;h+='<div class="row"><span>'+DG[k].n+'</span><span>已打倒首領 '+n+' / '+fs.length+' 層</span></div>'});
+ Object.keys(DG).forEach(function(k){if(k==='hy'&&!hyOpen())return;var fs=dgFloors(k),n=fs.filter(function(f){return G.guard[f]}).length;h+='<div class="row"><span>'+DG[k].n+'</span><span>已打倒首領 '+n+' / '+fs.length+' 層</span></div>'});
  if(gd&&!G.dead)h+='<button class="btn amb wide" data-act="enterAsk">🌀 進入'+DG[gd].n+'</button>';else h+='<div class="mut" style="margin-top:6px">先到「'+LOC.hgate+'」或「'+LOC.pgate+'」，才能進入迷宮。</div>';
  return h+'</div>'}
 function dgShell(){return'<div><div class="vw"><canvas id="dv" width="480" height="300"></canvas><div id="en"></div></div><div class="drow"><div id="party"></div><canvas id="dm" width="132" height="132"></canvas></div><div id="dstat"></div><div id="ctrl"></div><div id="dlog"></div></div>'}
@@ -1657,7 +1663,7 @@ function compJobMenu(n){var p=person(n);if(!p)return;var h='<h3>'+esc(n)+' 的�
  h+='<button class="btn" data-m="close">關閉</button>';modal(h)}
 function setCompJob(n,j){var p=person(n);if(!p||!p.jobs[j]||!bpv('jobset')||bpLocked())return;var b=st(p);p.job=j;var a=st(p);p.hp=a.hp;p.mp=a.mp;persist();compJobMenu(n);render()}
 function warpAsk(){if(!bpv('warp')||G.in||BT)return;var h='<div data-lock><h3>🌀 傳送進入迷宮</h3><div class="mut">消耗 MP '+warpCost()+'（目前 '+G.mp+'），直接到選的樓層，不用走到入口、也不用付入場費。</div>';
- Object.keys(DG).forEach(function(k){h+='<div class="mut" style="margin-top:6px">'+DG[k].n+'</div><div class="btns">'+startFloors(k).map(function(f){return'<button class="btn" data-m="warpin" data-a="'+f+'"'+(G.mp>=warpCost()?'':' disabled')+'>第'+FL[f].lv+'層</button>'}).join('')+'</div>'});
+ Object.keys(DG).forEach(function(k){if(k==='hy'&&!hyOpen())return;h+='<div class="mut" style="margin-top:6px">'+DG[k].n+'</div><div class="btns">'+startFloors(k).map(function(f){return'<button class="btn" data-m="warpin" data-a="'+f+'"'+(G.mp>=warpCost()?'':' disabled')+'>第'+FL[f].lv+'層</button>'}).join('')+'</div>'});
  modal(h+'<button class="btn" data-m="close">取消</button></div>')}
 function rkCheat(){if(!G.cheat&&G.rk&&G.rk.id&&G.rk.sig&&CROLE)rkReq('POST',RANK_API,{game:'isekai',role:CROLE,rid:G.rk.id,off:true});G.cheat=1;if(G.rk){G.rk.sig='';G.rk.n=0}}
 function copyText(v,okMsg){var ok=function(){toast(okMsg)},old=function(){try{var ta=document.createElement('textarea');ta.value=v;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var r=document.execCommand('copy');ta.remove();if(r)ok();else toast('無法自動複製，請手動抄下')}catch(e){toast('無法自動複製，請手動抄下')}};
@@ -1684,13 +1690,13 @@ var ACT={
  job:function(a){var p=String(a).split(':');jobAct(p[0],p[1])},cjob:function(n){compJobMenu(n)},
  sexToggle:function(){G.sex=G.sex==='男'?'女':'男';persist();render();toast('性別改為'+G.sex+(G.jobs.shrine?'，'+jn('shrine',G)+' 的名稱跟著改':''))},
  start:function(){var nm=nmClean($('su-name').value);if(!nm){toast('請填你的名字');return}G.name=nm;if(!G.sex)G.sex=sexFromForm(FORMTXT);G.started=true;(D.START_PARTY||[]).forEach(joinParty);persist();post({t:'hint',s:''});TAB='story';render();showTour()},
- goLoc:function(k){if(ST.busy||!LOC[k])return;G.loc=k;G.pmove=k;persist();storySay('我前往'+LOC[k]+'。');render()},
+ goLoc:function(k){if(ST.busy||!LOC[k]||!locOk(k))return;G.loc=k;G.pmove=k;persist();storySay('我前往'+LOC[k]+'。');render()},
  storyGo:function(i){var b=ST.blocks[+i];if(b)storySay(b.s||b.t)},
  storySend:function(){var t=$('s-in'),v=t?t.value:STdraft;STdraft='';storySay(v)},
  enterAsk:function(){var dg=gateDg();if(!dg||G.dead)return;var fl=startFloors(dg),fee=entryFee(dg),b='';fl.forEach(function(f){b+='<button class="btn'+(f===fl[fl.length-1]?' amb':'')+'" data-m="enter" data-a="'+f+'">第'+FL[f].lv+'層'+(G.guard[f]?'（首領已打倒）':'')+'</button>'});
-  modal('<div data-lock><h3>進入'+DG[dg].n+'？</h3><div class="mut">'+DG[dg].intro+'<br>進入迷宮後不會和 AI 對話，離開時才送出探索紀錄。'+(DG[dg].fee?'<br>入場費：'+fee+' 納爾（每人 '+DG[dg].fee+'）。':'')+'<br>只能選第一層，或是已經到過的樓層。</div>'+b+'<button class="btn" data-m="close">再準備一下</button></div>')},
+  modal('<div data-lock><h3>進入'+DG[dg].n+'？</h3><div class="mut">'+DG[dg].intro+'<br>進入迷宮後不會和 AI 對話，離開時才送出探索紀錄。'+(DG[dg].fee?'<br>入場費：'+fee+' 納爾（每人 '+DG[dg].fee+'）。':'')+'<br>'+(dg==='hy'?'每打倒一位守門首領（第 10、20…層），下一座城鎮的第一層就能直接進入。':'只能選第一層，或是已經到過的樓層。')+'</div>'+b+'<button class="btn" data-m="close">再準備一下</button></div>')},
  autoSend:function(){G.auto=!G.auto;persist();render()},
- cheat:function(){rkCheat();G.pts+=500;G.lv++;G.active.forEach(function(j){G.jobs[j].lv++});grantJobs();G.hp=mhp();G.mp=mmp();persist();render();toast('納爾 +500、角色與啟用職業各升一級')},
+ cheat:function(){rkCheat();G.pts+=500;if(G.lv<D.LV_MAX)G.lv++;G.active.forEach(function(j){G.jobs[j].lv++});grantJobs();G.hp=mhp();G.mp=mmp();persist();render();toast('納爾 +500、角色與啟用職業各升一級')},
  allJoin:function(){if(G.in||BT){toast('請先回到地面');return}rkCheat();Object.keys(D.COMP).forEach(function(n){addComp(n);joinParty(n)});persist();render();toast('八位同伴已加入，前五位編入隊伍')},
  row:function(a){var p=String(a).split(':'),u=p[0]==='@'?G:person(p[0]);if(!u||BT)return;var er=setRow(u,p[1]);if(er)toast(er);persist();render()},
  join:function(n){if(G.in||BT){toast('請先回到地面');return}var er=joinParty(n);if(er)toast(er);persist();render()},
@@ -1774,7 +1780,7 @@ function frame(t){var dt=Math.min(.05,(t-last)/1000);last=t;var k=1-Math.exp(-dt
 render();KS.ready.then(boot,boot);
 requestAnimationFrame(frame);
 window.LTP={ingest:ingest,state:function(){return G},ver:VER};
-window.__t={clDbg:function(){return{cc:CL&&CL.code(),role:CROLE,conv:CCONV,auto:clAuto,ready:clReady(),lt:!!window.LTCloud}},persist:persist,setTab:setTab,zExp:zExp,zImp:zImp,rkInfo:rkInfo,rkSig:rkSig,clLabel:clLabel,setRole:function(r){CROLE=r},cs:function(){return cs},stPlace:stPlace,tryBak:tryBak,sj:sj,qOpen:qOpen,questHtml:questHtml,jn:jn,sexFromForm:sexFromForm,rewardCap:rewardCap,advMul:advMul,useSkill:useSkill,fieldMenu:fieldMenu,fieldUse:fieldUse,fHeals:fHeals,fMax:fMax,nightAt:nightAt,innFee:innFee,setNightAt:function(v){NIGHTAT=v},heartBack:heartBack,heartNote:heartNote,plotIdx:plotIdx,isHeart:isHeart,nmClean:nmClean,undoDay:undoDay,undoInfo:undoInfo,nightMenu:nightMenu,sgChk:sgChk,onConv:onConv,setBak:function(t){BAKIN=t},npcHere:npcHere,npcMoves:npcMoves,plotStage:plotStage,offerSkill:offerSkill,csPlan:csPlan,csReplace:csReplace,csOf:csOf,findMiss:findMiss,missHtml:missHtml,fixTail:fixTail,fixAsk:fixAsk,tcz:tcz,inBody:inBody,ST:function(){return ST},offerGuest:offerGuest,acceptOffer:acceptOffer,declineOffer:declineOffer,addNpc:addNpc,addLore:addLore,addVariant:addVariant,addMenu:addMenu,addGo:addGo,giftPlan:giftPlan,loreForAI:loreForAI,lorePick:lorePick,loreAll:loreAll,loreMention:loreMention,loreReset:loreReset,npcAlias:npcAlias,zwk:zwk,faceD:faceD,faceOf:faceOf,genMap:genMap,goalNow:goalNow,tWalk:tWalk,npcMoves:npcMoves,npcRel:npcRel,giftSkill:giftSkill,faceGuess:faceGuess,genJob:genJob,fw:fw,loreHtml:loreHtml,tailRaw:tailRaw,nwSpec:nwSpec,guideOpen:guideOpen,formFill:formFill,formAgain:formAgain,FORMTXT:function(){return FORMTXT},roomGrid:roomGrid,nightPic:nightPic,genCode:genCode,genSet:genSet,zw:zw,regGuest:regGuest,sfLevel:sfLevel,bootNow:boot,booted:function(){return BOOTED},KS:function(){return KS},onConv:onConv,cvSave:cvSave,cvGet:cvGet,cvIdx:cvIdx,cvSwitch:cvSwitch,cvAttach:cvAttach,cvRestart:cvRestart,grabStory:grabStory,resumeText:resumeText,storyAsk:storyAsk,bakLoad:bakLoad,onHostMsg:onHostMsg,QUEUE:function(){return QUEUE},endDay:endDay,nightMenu:nightMenu,payDebt:payDebt,buyRoom:buyRoom,sellCard:sellCard,recruitOk:recruitOk,recruitable:recruitable,setFlag:setFlag,apply:apply,bondBlock:bondBlock,revealPart:revealPart,sleepLoc:sleepLoc,craft:craft,fuse:fuse,equip:equip,unequip:unequip,cardFx:cardFx,newGear:newGear,dropCards:dropCards,findGear:findGear,gearMenu:gearMenu,fuseMenu2:fuseMenu2,fixSave:fixSave,sf:startFloors,stat:enemyStat,ui:function(k){TAB=k;DGMODE=null;render();return $('view').innerHTML+$('sbar').innerHTML},ask:function(){ACT.enterAsk();return $('mbox').innerHTML},spring:function(){springMenu();return $('mbox').innerHTML},modalHtml:function(){return $('mbox').innerHTML},up:upgrade,buy:buy,bpChange:bpChange,bpPreset:bpPreset,bpTotal:bpTotal,bpLeft:bpLeft,bpSpent:bpSpent,grantJobs:grantJobs,jobAct:jobAct,warpOut:warpOut,walkHome:walkHome,price:price,jobNeed:jobNeed,healP:healPlayer,setCompJob:setCompJob,unitSkills:unitSkills,warpAsk:warpAsk,join:joinParty,add:addComp,setRow:setRow,st:st,members:members,act2:function(k,a){return ACT[k](a)},face:function(t){G.turn=t;turn=t;tang=ang=-Math.PI/2+t*Math.PI/2},put:function(x,y){G.x=x;G.y=y;px=tx=x+.5;py=ty=y+.5},FL:FL,G:function(){return G},cmd:cmd,BT:function(){return BT},enter:enterDungeon,exit:exitDungeon,ef:enterFloor,fd:fd,startBattle:startBattle,fast:function(){window.__fast=1},summary:summary,ingest:ingest,act:act,compact:compact,tail:tailFor,storySay:storySay,sp:storyPush,sbar:sbarHtml,CUR:function(){return CUR}};
+window.__t={clDbg:function(){return{cc:CL&&CL.code(),role:CROLE,conv:CCONV,auto:clAuto,ready:clReady(),lt:!!window.LTCloud}},persist:persist,setTab:setTab,zExp:zExp,zImp:zImp,rkInfo:rkInfo,rkSig:rkSig,clLabel:clLabel,setRole:function(r){CROLE=r},cs:function(){return cs},stPlace:stPlace,tryBak:tryBak,sj:sj,qOpen:qOpen,questHtml:questHtml,hyOpen:hyOpen,hyIdx:hyIdx,lvUp:lvUp,saintOk:saintOk,keeperIdx:keeperIdx,startFloors:startFloors,locOk:locOk,jn:jn,sexFromForm:sexFromForm,rewardCap:rewardCap,advMul:advMul,useSkill:useSkill,fieldMenu:fieldMenu,fieldUse:fieldUse,fHeals:fHeals,fMax:fMax,nightAt:nightAt,innFee:innFee,setNightAt:function(v){NIGHTAT=v},heartBack:heartBack,heartNote:heartNote,plotIdx:plotIdx,isHeart:isHeart,nmClean:nmClean,undoDay:undoDay,undoInfo:undoInfo,nightMenu:nightMenu,sgChk:sgChk,onConv:onConv,setBak:function(t){BAKIN=t},npcHere:npcHere,npcMoves:npcMoves,plotStage:plotStage,offerSkill:offerSkill,csPlan:csPlan,csReplace:csReplace,csOf:csOf,findMiss:findMiss,missHtml:missHtml,fixTail:fixTail,fixAsk:fixAsk,tcz:tcz,inBody:inBody,ST:function(){return ST},offerGuest:offerGuest,acceptOffer:acceptOffer,declineOffer:declineOffer,addNpc:addNpc,addLore:addLore,addVariant:addVariant,addMenu:addMenu,addGo:addGo,giftPlan:giftPlan,loreForAI:loreForAI,lorePick:lorePick,loreAll:loreAll,loreMention:loreMention,loreReset:loreReset,npcAlias:npcAlias,zwk:zwk,faceD:faceD,faceOf:faceOf,genMap:genMap,goalNow:goalNow,tWalk:tWalk,npcMoves:npcMoves,npcRel:npcRel,giftSkill:giftSkill,faceGuess:faceGuess,genJob:genJob,fw:fw,loreHtml:loreHtml,tailRaw:tailRaw,nwSpec:nwSpec,guideOpen:guideOpen,formFill:formFill,formAgain:formAgain,FORMTXT:function(){return FORMTXT},roomGrid:roomGrid,nightPic:nightPic,genCode:genCode,genSet:genSet,zw:zw,regGuest:regGuest,sfLevel:sfLevel,bootNow:boot,booted:function(){return BOOTED},KS:function(){return KS},onConv:onConv,cvSave:cvSave,cvGet:cvGet,cvIdx:cvIdx,cvSwitch:cvSwitch,cvAttach:cvAttach,cvRestart:cvRestart,grabStory:grabStory,resumeText:resumeText,storyAsk:storyAsk,bakLoad:bakLoad,onHostMsg:onHostMsg,QUEUE:function(){return QUEUE},endDay:endDay,nightMenu:nightMenu,payDebt:payDebt,buyRoom:buyRoom,sellCard:sellCard,recruitOk:recruitOk,recruitable:recruitable,setFlag:setFlag,apply:apply,bondBlock:bondBlock,revealPart:revealPart,sleepLoc:sleepLoc,craft:craft,fuse:fuse,equip:equip,unequip:unequip,cardFx:cardFx,newGear:newGear,dropCards:dropCards,findGear:findGear,gearMenu:gearMenu,fuseMenu2:fuseMenu2,fixSave:fixSave,sf:startFloors,stat:enemyStat,ui:function(k){TAB=k;DGMODE=null;render();return $('view').innerHTML+$('sbar').innerHTML},ask:function(){ACT.enterAsk();return $('mbox').innerHTML},spring:function(){springMenu();return $('mbox').innerHTML},modalHtml:function(){return $('mbox').innerHTML},up:upgrade,buy:buy,bpChange:bpChange,bpPreset:bpPreset,bpTotal:bpTotal,bpLeft:bpLeft,bpSpent:bpSpent,grantJobs:grantJobs,jobAct:jobAct,warpOut:warpOut,walkHome:walkHome,price:price,jobNeed:jobNeed,healP:healPlayer,setCompJob:setCompJob,unitSkills:unitSkills,warpAsk:warpAsk,join:joinParty,add:addComp,setRow:setRow,st:st,members:members,act2:function(k,a){return ACT[k](a)},face:function(t){G.turn=t;turn=t;tang=ang=-Math.PI/2+t*Math.PI/2},put:function(x,y){G.x=x;G.y=y;px=tx=x+.5;py=ty=y+.5},FL:FL,G:function(){return G},cmd:cmd,BT:function(){return BT},enter:enterDungeon,exit:exitDungeon,ef:enterFloor,fd:fd,startBattle:startBattle,fast:function(){window.__fast=1},summary:summary,ingest:ingest,act:act,compact:compact,tail:tailFor,storySay:storySay,sp:storyPush,sbar:sbarHtml,CUR:function(){return CUR}};
 })();
 </script>
 </body>
